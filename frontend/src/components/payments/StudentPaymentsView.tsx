@@ -22,6 +22,7 @@ const cardClass = "rounded-2xl border border-slate-200 bg-white p-5 shadow-sm";
 export default function StudentPaymentsView({ payments, ownDebt }: StudentPaymentsViewProps) {
     const [details, setDetails] = useState<PaymentDetails | null>(null);
     const [showDetails, setShowDetails] = useState(false);
+    const [hourlyRate, setHourlyRate] = useState<number | null>(null);
 
     /* A failed request just hides the "payment details" button */
     useEffect(() => {
@@ -29,7 +30,12 @@ export default function StudentPaymentsView({ payments, ownDebt }: StudentPaymen
             const response = await apiFetch(`/student/payment-details`);
             if (response.ok) setDetails((await response.json()) as PaymentDetails);
         }
+        async function loadRate() {
+            const response = await apiFetch(`/student/me`);
+            if (response.ok) setHourlyRate(Number(((await response.json()) as { hourlyRate: number }).hourlyRate));
+        }
         loadDetails();
+        loadRate();
     }, []);
 
     const sorted = [...payments].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -41,35 +47,31 @@ export default function StudentPaymentsView({ payments, ownDebt }: StudentPaymen
 
     return (
         <>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <h1 className="text-2xl font-semibold text-slate-900">תשלומים</h1>
+                {canShowDetails && (
+                    <button
+                        onClick={() => setShowDetails(true)}
+                        className="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 transition-colors"
+                    >
+                        פרטי העברה (ביט / פייבוקס)
+                    </button>
+                )}
+            </div>
+
             <div className="mt-6 grid gap-4 sm:grid-cols-3">
                 {ownDebt && (
                     <div className={`${cardClass} border-s-4 ${debt > 0 ? "border-s-amber-400" : "border-s-emerald-400"}`}>
                         <p className="text-sm font-medium text-slate-500">יתרה לתשלום</p>
-                        <p className={`mt-2 text-3xl font-bold ${debt > 0 ? "text-slate-900" : "text-emerald-600"}`}>
-                            {formatMoney(debt > 0 ? debt : 0)}
-                        </p>
-                        <div className="mt-4 border-t border-slate-100 pt-3 text-sm">
-                            {canShowDetails ? (
-                                <button
-                                    onClick={() => setShowDetails(true)}
-                                    className="font-medium text-indigo-600 hover:text-indigo-700"
-                                >
+                        <p className="mt-2 text-3xl font-bold text-slate-900">{formatMoney(debt > 0 ? debt : 0)}</p>
+                        <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-sm">
+                            <span className="text-slate-400">{debt > 0 ? "מצב חשבון נוכחי" : "הכל שולם ✓"}</span>
+                            {canShowDetails && (
+                                <button onClick={() => setShowDetails(true)} className="font-medium text-indigo-600 hover:text-indigo-700">
                                     פרטי העברה &larr;
                                 </button>
-                            ) : (
-                                <span className="text-slate-400">{debt > 0 ? "יתרה פתוחה בחשבון" : "הכל שולם ✓"}</span>
                             )}
                         </div>
-                    </div>
-                )}
-
-                {ownDebt && (
-                    <div className={cardClass}>
-                        <p className="text-sm font-medium text-slate-500">שולם עד כה</p>
-                        <p className="mt-2 text-3xl font-bold text-slate-900">{formatMoney(ownDebt.totalPaid)}</p>
-                        <p className="mt-4 border-t border-slate-100 pt-3 text-sm text-slate-400">
-                            מתוך {formatMoney(ownDebt.totalOwed)} שחויבו
-                        </p>
                     </div>
                 )}
 
@@ -78,14 +80,23 @@ export default function StudentPaymentsView({ payments, ownDebt }: StudentPaymen
                     {lastPayment ? (
                         <>
                             <p className="mt-2 text-3xl font-bold text-emerald-600">{formatMoney(lastPayment.amount)}</p>
-                            <p className="mt-4 border-t border-slate-100 pt-3 text-sm text-slate-400">
+                            <p className="mt-4 flex items-center gap-2 border-t border-slate-100 pt-3 text-sm font-medium text-slate-700">
                                 {formatShortDateString(lastPayment.paymentDate)}
+                                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                             </p>
                         </>
                     ) : (
                         <p className="mt-3 text-sm text-slate-400">עדיין לא התקבלו תשלומים.</p>
                     )}
                 </div>
+
+                {hourlyRate !== null && (
+                    <div className={cardClass}>
+                        <p className="text-sm font-medium text-slate-500">תעריף שיעור</p>
+                        <p className="mt-2 text-3xl font-bold text-slate-900">{formatMoney(hourlyRate)}</p>
+                        <p className="mt-4 border-t border-slate-100 pt-3 text-sm text-slate-400">לשיעור (60 דק׳)</p>
+                    </div>
+                )}
             </div>
 
             <section className="mt-8">

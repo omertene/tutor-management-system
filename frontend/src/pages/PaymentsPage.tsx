@@ -48,7 +48,7 @@ function PaymentsPage() {
             <NavBar homePath={isTeacher ? "/teacher" : "/student"} links={isTeacher ? teacherLinks : studentLinks} />
 
             <main className="max-w-6xl mx-auto px-4 py-8">
-                <h1 className="text-2xl font-semibold text-slate-900">תשלומים</h1>
+                {isTeacher && <h1 className="text-2xl font-semibold text-slate-900">תשלומים</h1>}
 
                 {errorMessage && <p className="text-sm text-red-600 mt-3">{errorMessage}</p>}
 
