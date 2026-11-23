@@ -1,10 +1,10 @@
-import { formatMoney } from "../utils/money";
 import { useState } from "react";
 import NavBar from "../components/NavBar";
 import ListPager from "../components/ListPager";
 import RecordPaymentForm from "../components/payments/RecordPaymentForm";
 import PaymentRow from "../components/payments/PaymentRow";
 import DebtList from "../components/payments/DebtList";
+import StudentPaymentsView from "../components/payments/StudentPaymentsView";
 import { usePayments } from "../hooks/usePayments";
 import { usePagination } from "../hooks/usePagination";
 import { decodeToken } from "../utils/jwt";
@@ -52,21 +52,21 @@ function PaymentsPage() {
 
                 {errorMessage && <p className="text-sm text-red-600 mt-3">{errorMessage}</p>}
 
-                {isTeacher && (
-                    <>
-                        <RecordPaymentForm students={students} onSubmit={createPayment} onError={setErrorMessage} />
+                {!isTeacher && <StudentPaymentsView payments={payments} ownDebt={ownDebt} />}
 
-                        <div className="mt-8">
-                            <input
-                                type="text"
-                                placeholder="חיפוש לפי שם תלמיד..."
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                                className={`${inputClass} w-full max-w-sm`}
-                            />
-                        </div>
-                    </>
-                )}
+                {isTeacher && (
+                <>
+                <RecordPaymentForm students={students} onSubmit={createPayment} onError={setErrorMessage} />
+
+                <div className="mt-8">
+                    <input
+                        type="text"
+                        placeholder="חיפוש לפי שם תלמיד..."
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        className={`${inputClass} w-full max-w-sm`}
+                    />
+                </div>
 
                 <div className="mt-4">
                     <h2 className="text-lg font-semibold text-slate-900 mb-3">היסטוריית תשלומים</h2>
@@ -104,21 +104,10 @@ function PaymentsPage() {
                 <div className="mt-8">
                     <h2 className="text-lg font-semibold text-slate-900 mb-3">חוב</h2>
 
-                    {!isTeacher && ownDebt && (
-                        <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6 max-w-sm">
-                            <p className="text-sm text-slate-500">יתרה נוכחית</p>
-                            <p className={`text-3xl font-semibold mt-1 ${ownDebt.debt > 0 ? "text-red-600" : "text-green-600"}`}>
-                                {formatMoney(ownDebt.debt)}
-                            </p>
-                            <div className="mt-4 flex gap-6 text-sm text-slate-500">
-                                <span>חויב: {formatMoney(ownDebt.totalOwed)}</span>
-                                <span>שולם: {formatMoney(ownDebt.totalPaid)}</span>
-                            </div>
-                        </div>
-                    )}
-
-                    {isTeacher && <DebtList debts={allDebts} searchQuery={searchQuery} />}
+                    <DebtList debts={allDebts} searchQuery={searchQuery} />
                 </div>
+                </>
+                )}
             </main>
         </div>
     );
