@@ -1,6 +1,7 @@
 import NavBar from "../components/NavBar";
 import AccountSection from "../components/settings/AccountSection";
 import SubjectsSection from "../components/settings/SubjectsSection";
+import PaymentDetailsSection from "../components/settings/PaymentDetailsSection";
 import { teacherLinks } from "../constants/navLinks";
 
 /* Teacher-only config page: the teacher's own account settings plus subject
@@ -15,6 +16,7 @@ function SettingsPage() {
                 <h1 className="text-2xl font-semibold text-slate-900">הגדרות</h1>
 
                 <AccountSection />
+                <PaymentDetailsSection />
                 <SubjectsSection />
             </main>
         </div>
