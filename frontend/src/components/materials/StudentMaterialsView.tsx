@@ -17,6 +17,12 @@ type StudentMaterialsViewProps = {
 
 const MATERIALS_PER_PAGE = 5;
 const NEW_FOR_DAYS = 7;
+/* A note longer than this (or with line breaks) is cut to two lines on its card, with a "read note" button for the rest */
+const LONG_NOTE_CHARS = 110;
+
+function isLongNote(material: Material): boolean {
+    return material.type === "NOTE" && (material.description.length > LONG_NOTE_CHARS || material.description.includes("\n"));
+}
 
 type TypeTab = "ALL" | MaterialType;
 const tabs: { key: TypeTab; label: string }[] = [
@@ -141,7 +147,9 @@ export default function StudentMaterialsView({ materials, lessonIdFilter, onClea
                                     ) : (
                                         <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600">חומר כללי</span>
                                     )}
-                                    {material.description && <p className="text-[15px] text-slate-600">{material.description}</p>}
+                                    {material.description && (
+                                        <p className={`min-w-0 flex-1 text-[15px] text-slate-600 ${isLongNote(material) ? "line-clamp-2" : ""}`}>{material.description}</p>
+                                    )}
                                 </div>
                             </div>
 
@@ -151,7 +159,7 @@ export default function StudentMaterialsView({ materials, lessonIdFilter, onClea
                                         מתוך השיעור ב-{formatShortDateString(material.lessonDate)}, {formatTimeOfDay(material.lessonStartTime)}
                                     </span>
                                 )}
-                                {material.type === "NOTE" && (
+                                {isLongNote(material) && (
                                     <button onClick={() => setReadingNote(material)} className={actionClass}>קריאת הערה</button>
                                 )}
                                 {material.type === "LINK" && material.url && (
