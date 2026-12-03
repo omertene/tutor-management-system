@@ -1,126 +1,49 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { apiFetch } from "../../utils/api";
-import ListPager from "../ListPager";
-import { usePagination } from "../../hooks/usePagination";
-import { formatMoney } from "../../utils/money";
-import { formatTimeOfDay } from "../../utils/time";
-import { formatRelativeLessonDate, statusStyles, studentStatusLabels, STUDENT_MIN_CANCEL_NOTICE_HOURS } from "../../types/lesson";
+import { CONTACT_PHONE, whatsappDigits } from "../../utils/contact";
+import { longLessonDate, relativeDayLabel, shortLessonDate } from "../../utils/lessonDates";
+import { formatTimeOfDay, monthNames } from "../../utils/time";
+import { STUDENT_MIN_CANCEL_NOTICE_HOURS, lessonMonthKey } from "../../types/lesson";
 import type { Lesson } from "../../types/lesson";
 import type { Material } from "../../types/material";
 
-const LESSONS_PER_PAGE = 10;
-
-/* What the student sees instead of the teacher's single filterable table:
-   filter tabs (with live counts) over rows that read as small cards. */
+/* What the student sees: the next lesson up front, the other planned lessons,
+   then the lessons that already happened (grouped by month, 10 at a time). */
 
 type StudentLessonSectionsProps = {
     upcoming: Lesson[];
     completed: Lesson[];
-    cancelled: Lesson[];
-    today: string;
     canCancel: (lesson: Lesson) => boolean;
     onCancel: (lesson: Lesson) => void;
 };
 
-type Tab = "ALL" | "UPCOMING" | "COMPLETED" | "CANCELLED";
+const HISTORY_PAGE_SIZE = 10;
 
-const listClass = "bg-white rounded-2xl border border-slate-200 shadow-sm divide-y divide-slate-100 overflow-hidden";
-const emptyClass = "px-4 py-8 text-sm text-slate-500 text-center";
-const badgeClass = "text-xs font-medium px-2.5 py-1 rounded-full inline-flex items-center gap-1.5";
+const boxClass = "overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm";
+const rowGrid = "md:grid md:grid-cols-[110px_1fr_140px_1fr] md:items-center";
+const rowClass = `flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-slate-100 px-4 py-3 text-[15px] first:border-t-0 ${rowGrid}`;
+const headerClass = `hidden bg-slate-100 px-4 py-2.5 text-xs text-slate-500 ${rowGrid}`;
 
-/* A few soft tile colors, picked by the subject name so a subject always looks the same */
-const tileColors = [
-    "bg-indigo-50 text-indigo-600 border-indigo-100",
-    "bg-amber-50 text-amber-700 border-amber-100",
-    "bg-emerald-50 text-emerald-700 border-emerald-100",
-    "bg-rose-50 text-rose-600 border-rose-100",
-    "bg-sky-50 text-sky-700 border-sky-100",
-];
-
-function tileColorFor(name: string): string {
-    let sum = 0;
-    for (const char of name) sum += char.charCodeAt(0);
-    return tileColors[sum % tileColors.length];
+/* "2026-09" -> "ספט׳ 2026" */
+function monthLabel(key: string): string {
+    const [year, month] = key.split("-").map(Number);
+    return `${monthNames[month - 1]} ${year}`;
 }
 
-/* One lesson as a card-like row. `muted` is used for cancelled lessons. */
-function LessonRow({ lesson, today, action, muted }: {
-    lesson: Lesson;
-    today: string;
-    action?: React.ReactNode;
-    muted?: boolean;
-}) {
+function LessonTime({ lesson }: { lesson: Lesson }) {
     return (
-        <div className={`px-4 py-3.5 flex flex-wrap items-center justify-between gap-3 ${muted ? "opacity-60" : ""}`}>
-            <div className="flex items-center gap-3">
-                <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border text-base font-bold ${tileColorFor(lesson.subjectName)}`}>
-                    {lesson.subjectName.trim().charAt(0).toUpperCase()}
-                </div>
-                <div>
-                    <p className="font-semibold text-slate-900">{lesson.subjectName}</p>
-                    <p className="text-sm text-slate-500">
-                        {formatRelativeLessonDate(lesson.date, today)}
-                        <span className="mx-1.5 text-slate-300">&bull;</span>
-                        <span dir="ltr" className="inline-block">
-                            {formatTimeOfDay(lesson.startTime)}&ndash;{formatTimeOfDay(lesson.endTime)}
-                        </span>
-                    </p>
-                </div>
-            </div>
-
-            <div className="flex items-center gap-3">
-                <span className="text-sm font-semibold text-slate-700">{formatMoney(lesson.priceAtBooking)}</span>
-                <span className={`${badgeClass} ${statusStyles[lesson.status]}`}>
-                    <span className="h-1.5 w-1.5 rounded-full bg-current" />
-                    {studentStatusLabels[lesson.status]}
-                </span>
-                {action}
-            </div>
-        </div>
+        <span dir="ltr" className="text-slate-500 md:text-right">
+            {formatTimeOfDay(lesson.startTime)}&ndash;{formatTimeOfDay(lesson.endTime)}
+        </span>
     );
 }
 
-/* A titled, paginated list of lessons (pager hidden when everything fits on one page) */
-function LessonGroup({ title, lessons, emptyText, today, renderAction, muted }: {
-    title?: string;
-    lessons: Lesson[];
-    emptyText: string;
-    today: string;
-    renderAction?: (lesson: Lesson) => React.ReactNode;
-    muted?: boolean;
-}) {
-    const { page, totalPages, visibleItems, setPage } = usePagination(lessons, LESSONS_PER_PAGE, String(lessons.length));
+export default function StudentLessonSections({ upcoming, completed, canCancel, onCancel }: StudentLessonSectionsProps) {
+    const [visibleHistory, setVisibleHistory] = useState(HISTORY_PAGE_SIZE);
 
-    return (
-        <section>
-            {title && (
-                <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold text-slate-900">
-                    {title}
-                    <span className="rounded-full bg-slate-200 px-2 py-0.5 text-xs font-medium text-slate-600">{lessons.length}</span>
-                </h2>
-            )}
-            <div className={listClass}>
-                {lessons.length === 0 && <p className={emptyClass}>{emptyText}</p>}
-                {visibleItems.map((lesson) => (
-                    <LessonRow key={lesson.id} lesson={lesson} today={today} muted={muted} action={renderAction?.(lesson)} />
-                ))}
-            </div>
-            {lessons.length > LESSONS_PER_PAGE && (
-                <ListPager page={page} totalPages={totalPages} totalItems={lessons.length} perPage={LESSONS_PER_PAGE} onChange={setPage} />
-            )}
-        </section>
-    );
-}
-
-export default function StudentLessonSections({
-    upcoming, completed, cancelled, today, canCancel, onCancel,
-}: StudentLessonSectionsProps) {
-    const [tab, setTab] = useState<Tab>("ALL");
-    const [subjectFilter, setSubjectFilter] = useState("ALL");
-
-    /* Which lessons have materials attached, so the "lesson materials" button only
-       appears where there is something to open. A failed request just hides the button. */
+    /* Which lessons have materials attached, so the "lesson materials" link only
+       appears where there is something to open. A failed request just hides it. */
     const [lessonsWithMaterials, setLessonsWithMaterials] = useState<Set<number>>(new Set());
     useEffect(() => {
         async function loadMaterials() {
@@ -132,96 +55,148 @@ export default function StudentLessonSections({
         loadMaterials();
     }, []);
 
-    /* Every subject the student has a lesson in, for the subject filter */
-    const subjectNames = Array.from(new Set([...upcoming, ...completed, ...cancelled].map((l) => l.subjectName))).sort();
-    const bySubject = (lessons: Lesson[]) => subjectFilter === "ALL" ? lessons : lessons.filter((l) => l.subjectName === subjectFilter);
+    const next = upcoming[0] ?? null;
+    const planned = upcoming.slice(1);
+    const nextLabel = next ? relativeDayLabel(next.date) : null;
 
-    const shownUpcoming = bySubject(upcoming);
-    const shownCompleted = bySubject(completed);
-    const shownCancelled = bySubject(cancelled);
+    const shownHistory = completed.slice(0, visibleHistory);
 
-    const tabs: { key: Tab; label: string; count: number }[] = [
-        { key: "ALL", label: "פעילים והיסטוריה", count: shownUpcoming.length + shownCompleted.length },
-        { key: "UPCOMING", label: "קרובים", count: shownUpcoming.length },
-        { key: "COMPLETED", label: "הושלמו", count: shownCompleted.length },
-        { key: "CANCELLED", label: "בוטלו", count: shownCancelled.length },
-    ];
-
-    function renderCancel(lesson: Lesson) {
+    function cancelButton(lesson: Lesson) {
+        const allowed = canCancel(lesson);
         return (
             <button
                 onClick={() => onCancel(lesson)}
-                disabled={!canCancel(lesson)}
-                title={canCancel(lesson) ? undefined : `לא ניתן לבטל פחות מ-${STUDENT_MIN_CANCEL_NOTICE_HOURS} שעות לפני תחילת השיעור.`}
-                className="px-3 py-1.5 rounded-full bg-white border border-rose-200 text-rose-600 text-sm font-medium hover:bg-rose-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-white"
+                disabled={!allowed}
+                title={allowed ? undefined : `לא ניתן לבטל פחות מ-${STUDENT_MIN_CANCEL_NOTICE_HOURS} שעות לפני תחילת השיעור.`}
+                className="rounded-full border border-rose-200 bg-white px-3 py-1 text-sm font-medium text-rose-600 transition-colors hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-white"
             >
-                ביטול שיעור
+                ביטול
             </button>
         );
     }
 
-    function renderMaterials(lesson: Lesson) {
-        if (!lessonsWithMaterials.has(lesson.id)) return null;
-        return (
-            <Link
-                to={`/student/materials?lesson=${lesson.id}`}
-                className="px-3 py-1.5 rounded-full bg-slate-50 border border-slate-200 text-slate-700 text-sm font-medium hover:bg-slate-100 transition-colors"
-            >
-                חומרי שיעור
-            </Link>
-        );
-    }
-
     return (
-        <div className="mt-6">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
-                <div className="flex flex-wrap gap-2">
-                    {tabs.map(({ key, label, count }) => (
+        <div className="mt-5 flex flex-col gap-6">
+            {next ? (
+                <section className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 rounded-[18px] bg-[linear-gradient(160deg,#18214f_0%,#1e2a66_55%,#27377d_100%)] px-6 py-5 text-white">
+                    <div className="flex flex-col gap-1">
+                        <span className="flex items-center gap-2 text-sm font-bold text-[#fbbf24]">
+                            <span className="h-2 w-2 rounded-full bg-[#fbbf24]" />
+                            השיעור הבא{nextLabel ? ` · ${nextLabel}` : ""}
+                        </span>
+                        <span className="text-[28px] font-extrabold leading-tight tracking-tight">{next.subjectName}</span>
+                        <span className="text-[16px] text-[#e0e7ff]">
+                            {longLessonDate(next.date)} &middot;{" "}
+                            <span dir="ltr" className="inline-block font-semibold">
+                                {formatTimeOfDay(next.startTime)}&ndash;{formatTimeOfDay(next.endTime)}
+                            </span>
+                        </span>
+                    </div>
+                    <div className="flex flex-col items-start gap-1.5 sm:items-end">
                         <button
-                            key={key}
-                            onClick={() => setTab(key)}
-                            className={`rounded-full border px-4 py-1.5 text-sm font-medium transition-colors ${
-                                tab === key
-                                    ? "border-slate-900 bg-slate-900 text-white"
-                                    : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
-                            }`}
+                            onClick={() => onCancel(next)}
+                            disabled={!canCancel(next)}
+                            className="rounded-full border border-white/50 px-5 py-1.5 text-sm font-medium transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent"
                         >
-                            {label} ({count})
+                            ביטול שיעור
                         </button>
-                    ))}
-                </div>
-                {subjectNames.length > 1 && (
-                    <select
-                        value={subjectFilter}
-                        onChange={(e) => setSubjectFilter(e.target.value)}
-                        className="rounded-full border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700"
-                    >
-                        <option value="ALL">כל המקצועות</option>
-                        {subjectNames.map((name) => <option key={name} value={name}>{name}</option>)}
-                    </select>
-                )}
-            </div>
+                        <span className="text-xs text-[#c7d2fe]">
+                            אפשר לבטל עד {STUDENT_MIN_CANCEL_NOTICE_HOURS} שעות לפני השיעור. אחר כך, לתיאום{" "}
+                            {CONTACT_PHONE ? (
+                                <a
+                                    href={`https://wa.me/${whatsappDigits(CONTACT_PHONE)}`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="underline"
+                                >
+                                    מול המורה
+                                </a>
+                            ) : (
+                                "מול המורה"
+                            )}
+                            .
+                        </span>
+                    </div>
+                </section>
+            ) : (
+                <section className="flex flex-wrap items-center justify-between gap-3 rounded-[18px] bg-[linear-gradient(160deg,#18214f_0%,#1e2a66_55%,#27377d_100%)] px-6 py-5 text-white">
+                    <span className="text-[24px] font-extrabold tracking-tight">אין שיעורים עתידיים</span>
+                    <Link to="/student" className="rounded-full bg-[#fbbf24] px-5 py-1.5 text-sm font-bold text-[#18214f] hover:bg-[#f5b414]">
+                        לקביעת שיעור
+                    </Link>
+                </section>
+            )}
 
-            <div className="mt-6 flex flex-col gap-8">
-                {tab === "ALL" && (
-                    <>
-                        <LessonGroup title="שיעורים קרובים" lessons={shownUpcoming} today={today} renderAction={renderCancel}
-                            emptyText="אין שיעורים קרובים. אפשר לקבוע שיעור בלוח הזמנים!" />
-                        <LessonGroup title="שיעורים שהושלמו" lessons={shownCompleted} today={today} renderAction={renderMaterials}
-                            emptyText="עדיין אין שיעורים שהושלמו." />
-                    </>
+            {planned.length > 0 && (
+                <section className={boxClass}>
+                    <div className={`${headerClass} md:grid`}>
+                        <span className="text-sm font-semibold text-slate-900">שיעורים מתוכננים</span>
+                        <span>מקצוע</span>
+                        <span>שעה</span>
+                        <span>פעולות</span>
+                    </div>
+                    <h2 className="border-b border-slate-100 bg-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-900 md:hidden">
+                        שיעורים מתוכננים
+                    </h2>
+                    {planned.map((lesson) => (
+                        <div key={lesson.id} className={rowClass}>
+                            <span>{shortLessonDate(lesson.date)}</span>
+                            <span className="font-semibold text-slate-900">{lesson.subjectName}</span>
+                            <LessonTime lesson={lesson} />
+                            <span>{cancelButton(lesson)}</span>
+                        </div>
+                    ))}
+                </section>
+            )}
+
+            <section>
+                <h2 className="mb-3 text-lg font-extrabold text-slate-900">שיעורים שהיו</h2>
+                {completed.length === 0 ? (
+                    <p className={`${boxClass} px-4 py-8 text-center text-sm text-slate-500`}>עדיין אין שיעורים שהושלמו.</p>
+                ) : (
+                    <div className={boxClass}>
+                        <div className={`${headerClass} md:grid`}>
+                            <span>תאריך</span>
+                            <span>מקצוע</span>
+                            <span>שעה</span>
+                            <span />
+                        </div>
+                        {shownHistory.map((lesson, index) => {
+                            const month = lessonMonthKey(lesson.date);
+                            const startsMonth = index === 0 || lessonMonthKey(shownHistory[index - 1].date) !== month;
+                            return (
+                                <div key={lesson.id}>
+                                    {startsMonth && (
+                                        <div className="border-t border-slate-200 bg-slate-100 px-4 py-1.5 text-xs text-slate-600 first:border-t-0">
+                                            {monthLabel(month)}
+                                        </div>
+                                    )}
+                                    <div className={rowClass}>
+                                        <span>{shortLessonDate(lesson.date)}</span>
+                                        <span className="font-semibold text-slate-900">{lesson.subjectName}</span>
+                                        <LessonTime lesson={lesson} />
+                                        <span>
+                                            {lessonsWithMaterials.has(lesson.id) && (
+                                                <Link to={`/student/materials?lesson=${lesson.id}`} className="text-sm font-semibold text-[#27377d] hover:underline">
+                                                    חומרי שיעור
+                                                </Link>
+                                            )}
+                                        </span>
+                                    </div>
+                                </div>
+                            );
+                        })}
+                        {completed.length > visibleHistory && (
+                            <button
+                                onClick={() => setVisibleHistory(visibleHistory + HISTORY_PAGE_SIZE)}
+                                className="w-full border-t border-slate-200 py-2.5 text-sm font-semibold text-[#27377d] hover:bg-slate-50"
+                            >
+                                הצג עוד שיעורים
+                            </button>
+                        )}
+                    </div>
                 )}
-                {tab === "UPCOMING" && (
-                    <LessonGroup lessons={shownUpcoming} today={today} renderAction={renderCancel}
-                        emptyText="אין שיעורים קרובים. אפשר לקבוע שיעור בלוח הזמנים!" />
-                )}
-                {tab === "COMPLETED" && (
-                    <LessonGroup lessons={shownCompleted} today={today} renderAction={renderMaterials} emptyText="עדיין אין שיעורים שהושלמו." />
-                )}
-                {tab === "CANCELLED" && (
-                    <LessonGroup lessons={shownCancelled} today={today} muted emptyText="אין שיעורים שבוטלו." />
-                )}
-            </div>
+            </section>
         </div>
     );
 }

@@ -88,9 +88,6 @@ function LessonsPage() {
     const completedLessons = lessons
         .filter((lesson) => lesson.status === "COMPLETED")
         .sort((a, b) => (b.date + b.startTime).localeCompare(a.date + a.startTime));
-    const cancelledLessons = lessons
-        .filter((lesson) => lesson.status === "CANCELLED")
-        .sort((a, b) => (b.date + b.startTime).localeCompare(a.date + a.startTime));
 
     return (
         <div className="min-h-screen bg-slate-50">
@@ -102,14 +99,13 @@ function LessonsPage() {
                 ) : (
                     <div className="flex flex-wrap items-start justify-between gap-3">
                         <div>
-                            <h1 className="text-2xl font-semibold text-slate-900">שיעורים</h1>
-                            <p className="mt-1 text-slate-500">צפו בשיעורים הקרובים שלכם, נהלו את הזמנים ועברו על היסטוריית הלימוד.</p>
+                            <h1 className="text-2xl font-semibold text-slate-900">השיעורים שלי</h1>
                         </div>
                         <Link
                             to="/student"
-                            className="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 transition-colors"
+                            className="rounded-xl bg-[#1e2a66] px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#18214f] transition-colors"
                         >
-                            + קביעת שיעור חדש
+                            + קביעת שיעור
                         </Link>
                     </div>
                 )}
@@ -193,8 +189,6 @@ function LessonsPage() {
                     <StudentLessonSections
                         upcoming={upcomingLessons}
                         completed={completedLessons}
-                        cancelled={cancelledLessons}
-                        today={today}
                         canCancel={canCancelLesson}
                         onCancel={cancelLesson}
                     />
