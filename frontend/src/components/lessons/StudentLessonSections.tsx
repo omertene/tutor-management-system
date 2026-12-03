@@ -23,7 +23,7 @@ type StudentLessonSectionsProps = {
 const LESSONS_PER_PAGE = 5;
 
 const boxClass = "overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm";
-const rowGrid = "md:grid md:grid-cols-[110px_170px_140px_1fr] md:items-center";
+const rowGrid = "md:grid md:grid-cols-[1fr_1.4fr_1fr_1fr] md:items-center";
 const rowClass = `flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-slate-100 px-4 py-3 text-[15px] first:border-t-0 hover:bg-slate-50/70 ${rowGrid}`;
 const headerClass = `hidden bg-slate-100 px-4 py-2.5 text-xs text-slate-500 ${rowGrid}`;
 
@@ -101,7 +101,9 @@ export default function StudentLessonSections({ upcoming, completed, canCancel, 
                             ביטול שיעור
                         </button>
                         <span className="text-xs text-[#c7d2fe]">
-                            אפשר לבטל עד {STUDENT_MIN_CANCEL_NOTICE_HOURS} שעות לפני השיעור. השיעור קרוב מדי? פנו{" "}
+                            אפשר לבטל עד {STUDENT_MIN_CANCEL_NOTICE_HOURS} שעות לפני השיעור.
+                            <br />
+                            השיעור קרוב מדי? פנו{" "}
                             {CONTACT_PHONE ? (
                                 <a
                                     href={`https://wa.me/${whatsappDigits(CONTACT_PHONE)}`}
