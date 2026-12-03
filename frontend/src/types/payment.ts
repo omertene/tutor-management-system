@@ -30,3 +30,19 @@ export const methodLabels: Record<PaymentMethod, string> = {
     BANK_TRANSFER: "העברה בנקאית",
     CREDIT_CARD: "כרטיס אשראי",
 };
+
+/* Where the student sends money - set by the teacher in Settings. Any field can be empty. */
+export type PaymentDetails = {
+    payeeName: string | null;
+    bankName: string | null;
+    bankBranch: string | null;
+    bankAccount: string | null;
+    bitPhone: string | null;
+    payboxPhone: string | null;
+};
+
+/* True when at least one payment method has been filled in */
+export function hasPaymentDetails(details: PaymentDetails | null): boolean {
+    if (!details) return false;
+    return Boolean(details.bitPhone || details.payboxPhone || details.bankAccount);
+}
