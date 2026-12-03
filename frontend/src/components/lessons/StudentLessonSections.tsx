@@ -23,8 +23,8 @@ type StudentLessonSectionsProps = {
 const LESSONS_PER_PAGE = 5;
 
 const boxClass = "overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm";
-const rowGrid = "md:grid md:grid-cols-[110px_1fr_140px_1fr] md:items-center";
-const rowClass = `flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-slate-100 px-4 py-3 text-[15px] first:border-t-0 ${rowGrid}`;
+const rowGrid = "md:grid md:grid-cols-[110px_170px_140px_1fr] md:items-center";
+const rowClass = `flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-slate-100 px-4 py-3 text-[15px] first:border-t-0 hover:bg-slate-50/70 ${rowGrid}`;
 const headerClass = `hidden bg-slate-100 px-4 py-2.5 text-xs text-slate-500 ${rowGrid}`;
 
 function LessonTime({ lesson }: { lesson: Lesson }) {
@@ -129,21 +129,19 @@ export default function StudentLessonSections({ upcoming, completed, canCancel, 
 
             {planned.length > 0 && (
                 <section className={boxClass}>
-                    <div className={`${headerClass} md:grid`}>
-                        <span className="text-sm font-semibold text-slate-900">שיעורים מתוכננים</span>
+                    <h2 className="border-b border-slate-100 px-4 py-3 text-base font-extrabold text-slate-900">שיעורים מתוכננים</h2>
+                    <div className={headerClass}>
+                        <span>תאריך</span>
                         <span>מקצוע</span>
                         <span>שעה</span>
-                        <span>פעולות</span>
+                        <span />
                     </div>
-                    <h2 className="border-b border-slate-100 bg-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-900 md:hidden">
-                        שיעורים מתוכננים
-                    </h2>
                     {plannedPaging.visibleItems.map((lesson) => (
                         <div key={lesson.id} className={rowClass}>
                             <span>{shortLessonDate(lesson.date)}</span>
                             <span className="font-semibold text-slate-900">{lesson.subjectName}</span>
                             <LessonTime lesson={lesson} />
-                            <span>{cancelButton(lesson)}</span>
+                            <span className="md:justify-self-end">{cancelButton(lesson)}</span>
                         </div>
                     ))}
                 </section>
@@ -169,7 +167,7 @@ export default function StudentLessonSections({ upcoming, completed, canCancel, 
                                 <span>{shortLessonDate(lesson.date)}</span>
                                 <span className="font-semibold text-slate-900">{lesson.subjectName}</span>
                                 <LessonTime lesson={lesson} />
-                                <span>
+                                <span className="md:justify-self-end">
                                     {lessonsWithMaterials.has(lesson.id) && (
                                         <Link to={`/student/materials?lesson=${lesson.id}`} className="text-sm font-semibold text-[#27377d] hover:underline">
                                             סיכום
