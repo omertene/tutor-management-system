@@ -5,7 +5,7 @@ import type { StudentLesson } from "../../types/schedule";
    clicking its block on the schedule. */
 
 /* students can't cancel a lesson that starts within this many hours */
-export const STUDENT_MIN_CANCEL_NOTICE_HOURS = 6;
+export const STUDENT_MIN_CANCEL_NOTICE_HOURS = 12;
 
 type StudentLessonModalProps = {
     lesson: StudentLesson;

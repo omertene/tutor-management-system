@@ -17,12 +17,10 @@ import {
 } from "../utils/availability";
 import type { StudentLesson } from "../types/schedule";
 
-/* Scheduled and completed lessons look identical to the student - no need to
-   tell them apart at a glance here like the teacher's schedule does */
-const lessonBlockStyles: Record<string, string> = {
-    SCHEDULED: "bg-[#1e2a66] hover:bg-[#18214f] text-white",
-    COMPLETED: "bg-[#5a67a8] hover:bg-[#4a5698] text-white",
-};
+/* A student only cares whether a lesson is still ahead or already behind them, not whether the
+   teacher marked it completed: upcoming lessons are dark navy, lessons that already ended are lighter */
+const upcomingLessonStyle = "bg-[#1e2a66] hover:bg-[#18214f] text-white";
+const pastLessonStyle = "bg-[#5a67a8] hover:bg-[#4a5698] text-white";
 
 /* Shown for a slot that's otherwise open but falls inside the minimum booking
    notice - kept in one place so the tooltip and the click message always match */
@@ -208,6 +206,10 @@ function StudentScheduleGrid() {
         if (cancelled) setViewingLesson(null);
     }
 
+    function lessonHasEnded(lesson: StudentLesson): boolean {
+        return new Date(`${lesson.date}T${lesson.endTime}`) <= now;
+    }
+
     /* Phone view: one row per hour of the picked day that is bookable, already booked, or one of my lessons.
        Hours outside the teacher's availability and hours already past are left out to keep the list short. */
     function phoneRows(dayIndex: number) {
@@ -314,7 +316,7 @@ function StudentScheduleGrid() {
                                         key={row.key}
                                         type="button"
                                         onClick={() => setViewingLesson(row.lesson!)}
-                                        className={`col-span-3 flex items-center justify-between rounded-xl px-4 py-3 text-start text-[15px] font-bold ${lessonBlockStyles[row.lesson!.status] ?? lessonBlockStyles.SCHEDULED}`}
+                                        className={`col-span-3 flex items-center justify-between rounded-xl px-4 py-3 text-start text-[15px] font-bold ${(lessonHasEnded(row.lesson!) ? pastLessonStyle : upcomingLessonStyle)}`}
                                     >
                                         <span>{row.lesson!.subjectName}</span>
                                         <span dir="ltr">{row.lesson!.startTime.slice(0, 5)}&ndash;{row.lesson!.endTime.slice(0, 5)}</span>
@@ -405,7 +407,7 @@ function StudentScheduleGrid() {
                             <button
                                 key={`lesson-${lesson.id}`}
                                 onClick={() => setViewingLesson(lesson)}
-                                className={`absolute block left-0 right-0 m-0 px-1.5 py-1 text-xs text-start leading-tight overflow-hidden rounded-lg shadow-sm transition-colors ${lessonBlockStyles[lesson.status] ?? lessonBlockStyles.SCHEDULED}`}
+                                className={`absolute block left-0 right-0 m-0 px-1.5 py-1 text-xs text-start leading-tight overflow-hidden rounded-lg shadow-sm transition-colors ${(lessonHasEnded(lesson) ? pastLessonStyle : upcomingLessonStyle)}`}
                                 style={{ top: `${top + 3}px`, height: `${height - 6}px` }}
                                 title={lesson.subjectName}
                             >

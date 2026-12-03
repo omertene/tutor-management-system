@@ -36,7 +36,7 @@ export const lessonStatusLabels: Record<string, string> = {
 };
 
 /* Students can't cancel a lesson that starts within this many hours */
-export const STUDENT_MIN_CANCEL_NOTICE_HOURS = 6;
+export const STUDENT_MIN_CANCEL_NOTICE_HOURS = 12;
 
 /* "2026-08-17" -> "Today" / "Tomorrow" / "7/10/26", relative to todayStr */
 export function formatRelativeLessonDate(date: string, todayStr: string): string {
