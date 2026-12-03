@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import ListPager from "../ListPager";
 import PaymentDetailsModal from "./PaymentDetailsModal";
 import { useLessons } from "../../hooks/useLessons";
@@ -10,13 +10,6 @@ import { hasPaymentDetails, methodLabels } from "../../types/payment";
 import type { Debt, Payment, PaymentDetails } from "../../types/payment";
 
 const PAYMENTS_PER_PAGE = 10;
-
-type YearFilter = "ALL" | "THIS_YEAR" | "LAST_YEAR";
-const yearTabs: { key: YearFilter; label: string }[] = [
-    { key: "ALL", label: "הכל" },
-    { key: "THIS_YEAR", label: "השנה" },
-    { key: "LAST_YEAR", label: "שנה שעברה" },
-];
 
 type StudentPaymentsViewProps = {
     payments: Payment[];
@@ -31,8 +24,13 @@ export default function StudentPaymentsView({ payments, ownDebt }: StudentPaymen
     const [details, setDetails] = useState<PaymentDetails | null>(null);
     const [showDetails, setShowDetails] = useState(false);
     const [hourlyRate, setHourlyRate] = useState<number | null>(null);
-    const [yearFilter, setYearFilter] = useState<YearFilter>("ALL");
     const [showBreakdown, setShowBreakdown] = useState(false);
+    const breakdownRef = useRef<HTMLElement>(null);
+
+    /* Opening the breakdown scrolls it into view, otherwise it opens below the fold and looks like nothing happened */
+    useEffect(() => {
+        if (showBreakdown) breakdownRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, [showBreakdown]);
     const { lessons } = useLessons("STUDENT");
 
     /* A failed request just hides the "payment details" button */
@@ -49,16 +47,9 @@ export default function StudentPaymentsView({ payments, ownDebt }: StudentPaymen
         loadRate();
     }, []);
 
-    const thisYear = new Date().getFullYear();
-    const sorted = [...payments]
-        .filter((payment) => {
-            if (yearFilter === "ALL") return true;
-            const year = Number(payment.paymentDate.slice(0, 4));
-            return yearFilter === "THIS_YEAR" ? year === thisYear : year === thisYear - 1;
-        })
-        .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    const sorted = [...payments].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     const lastPayment = [...payments].sort((a, b) => b.paymentDate.localeCompare(a.paymentDate))[0];
-    const { page, totalPages, visibleItems, setPage } = usePagination(sorted, PAYMENTS_PER_PAGE, yearFilter);
+    const { page, totalPages, visibleItems, setPage } = usePagination(sorted, PAYMENTS_PER_PAGE);
 
     const debt = ownDebt ? Number(ownDebt.debt) : 0;
 
@@ -142,7 +133,7 @@ export default function StudentPaymentsView({ payments, ownDebt }: StudentPaymen
             </div>
 
             {showBreakdown && debt > 0 && (
-                <section className="mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <section ref={breakdownRef} className="mt-4 scroll-mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                     <h2 className="border-b border-slate-100 px-5 py-3 text-base font-extrabold text-slate-900">השיעורים שכלולים ביתרה</h2>
                     {owedLessons.map((lesson) => (
                         <div key={lesson.id} className="flex items-center justify-between gap-3 border-t border-slate-100 px-5 py-3 first:border-t-0">
@@ -165,29 +156,11 @@ export default function StudentPaymentsView({ payments, ownDebt }: StudentPaymen
             )}
 
             <section className="mt-8">
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-                    <h2 className="flex items-center gap-2 text-lg font-semibold text-slate-900">
-                        היסטוריית תשלומים
-                        <span className="rounded-full bg-slate-200 px-2 py-0.5 text-xs font-medium text-slate-600">{payments.length}</span>
-                    </h2>
-                    <div className="inline-flex rounded-xl bg-slate-200/70 p-1 text-sm">
-                        {yearTabs.map(({ key, label }) => (
-                            <button
-                                key={key}
-                                onClick={() => setYearFilter(key)}
-                                className={`rounded-lg px-3.5 py-1 font-medium transition-colors ${
-                                    yearFilter === key ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"
-                                }`}
-                            >
-                                {label}
-                            </button>
-                        ))}
-                    </div>
-                </div>
+                <h2 className="mb-3 text-lg font-semibold text-slate-900">היסטוריית תשלומים</h2>
 
                 <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                     {visibleItems.length === 0 && (
-                        <p className="px-4 py-8 text-center text-sm text-slate-500">{payments.length === 0 ? "אין תשלומים עדיין." : "אין תשלומים בתקופה הזאת."}</p>
+                        <p className="px-4 py-8 text-center text-sm text-slate-500">אין תשלומים עדיין.</p>
                     )}
 
                     {visibleItems.map((payment) => (
