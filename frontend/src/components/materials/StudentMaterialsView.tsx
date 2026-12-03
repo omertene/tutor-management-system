@@ -163,7 +163,7 @@ export default function StudentMaterialsView({ materials, lessonIdFilter, onClea
                                     <button onClick={() => setReadingNote(material)} className={actionClass}>קריאת הערה</button>
                                 )}
                                 {material.type === "LINK" && material.url && (
-                                    <a href={material.url} target="_blank" rel="noreferrer" className={actionClass}>פתיחת קישור &nearr;</a>
+                                    <a href={material.url} target="_blank" rel="noreferrer" className={actionClass}>פתיחת קישור ↗</a>
                                 )}
                                 {material.type === "FILE" && material.fileName && (
                                     <button onClick={() => onDownload(material.id, material.fileName!)} className={actionClass}>הורדה</button>
