@@ -2,9 +2,10 @@ package com.tutor.tutormanagementsystem.controller;
 
 import com.tutor.tutormanagementsystem.dto.AvailabilityOverrideResponse;
 import com.tutor.tutormanagementsystem.dto.ScheduleRuleResponse;
-import com.tutor.tutormanagementsystem.dto.UserResponse;
+import com.tutor.tutormanagementsystem.dto.StudentProfileResponse;
+import com.tutor.tutormanagementsystem.model.Student;
 import com.tutor.tutormanagementsystem.security.AuthenticatedUser;
-import com.tutor.tutormanagementsystem.service.UserService;
+import com.tutor.tutormanagementsystem.service.StudentService;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import com.tutor.tutormanagementsystem.service.ScheduleOverrideService;
 import com.tutor.tutormanagementsystem.service.ScheduleRuleService;
@@ -27,13 +28,15 @@ public class StudentAvailabilityController {
 
     private final ScheduleRuleService scheduleRuleService;
     private final ScheduleOverrideService scheduleOverrideService;
-    private final UserService userService;
+    private final StudentService studentService;
 
-    /* the logged-in student's own name, for the greeting on the home page */
+    /* the logged-in student's own name and lesson price (greeting, payments screen) */
     @PreAuthorize("hasRole('STUDENT')")
     @GetMapping("/me")
-    public ResponseEntity<UserResponse> getMe(@AuthenticationPrincipal AuthenticatedUser caller) {
-        return ResponseEntity.ok(userService.getOwnAccount(caller.id()));
+    public ResponseEntity<StudentProfileResponse> getMe(@AuthenticationPrincipal AuthenticatedUser caller) {
+        Student student = studentService.getStudentEntity(caller.id());
+        return ResponseEntity.ok(new StudentProfileResponse(
+                student.getUser().getFirstName(), student.getUser().getLastName(), student.getHourlyRate()));
     }
 
     /* the teacher's recurring weekly availability (e.g. "Mondays 4-8pm") */

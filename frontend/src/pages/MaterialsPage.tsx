@@ -4,6 +4,7 @@ import NavBar from "../components/NavBar";
 import ListPager from "../components/ListPager";
 import AddMaterialForm from "../components/materials/AddMaterialForm";
 import MaterialRow from "../components/materials/MaterialRow";
+import StudentMaterialsView from "../components/materials/StudentMaterialsView";
 import { useMaterials } from "../hooks/useMaterials";
 import { usePagination } from "../hooks/usePagination";
 import { decodeToken } from "../utils/jwt";
@@ -67,6 +68,25 @@ function MaterialsPage() {
         MATERIALS_PER_PAGE,
         `${searchQuery}|${typeFilter}|${subjectFilter}|${lessonFilterQuery}|${lessonIdFilter}`
     );
+
+    /* Students get their own card-based screen; everything below is the teacher's table */
+    if (!isTeacher) {
+        return (
+            <div className="min-h-screen bg-slate-50">
+                <NavBar homePath="/student" links={studentLinks} />
+                <main className="max-w-6xl mx-auto px-4 py-8">
+                    <h1 className="text-2xl font-semibold text-slate-900">חומרי לימוד</h1>
+                    {errorMessage && <p className="text-sm text-red-600 mt-3">{errorMessage}</p>}
+                    <StudentMaterialsView
+                        materials={materials}
+                        lessonIdFilter={lessonIdFilter}
+                        onClearLessonFilter={() => setSearchParams({})}
+                        onDownload={downloadMaterial}
+                    />
+                </main>
+            </div>
+        );
+    }
 
     return (
         <div className="min-h-screen bg-slate-50">

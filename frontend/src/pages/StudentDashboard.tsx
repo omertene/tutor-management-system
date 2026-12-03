@@ -6,7 +6,8 @@ import { studentLinks } from "../constants/navLinks";
 import { useLessons } from "../hooks/useLessons";
 import { apiFetch } from "../utils/api";
 import { formatMoney } from "../utils/money";
-import { dayLabels, formatTimeOfDay } from "../utils/time";
+import { formatTimeOfDay } from "../utils/time";
+import { longLessonDate, relativeDayLabel } from "../utils/lessonDates";
 import type { Debt } from "../types/payment";
 import type { Material } from "../types/material";
 
@@ -21,27 +22,7 @@ function pickNextLesson<T extends { date: string; startTime: string; endTime: st
   return upcoming.length > 0 ? upcoming[0].lesson : null;
 }
 
-/* "2026-11-27" -> "יום ו׳, 27 בנובמבר" */
-function longLessonDate(date: string): string {
-  const d = new Date(`${date}T00:00:00`);
-  return `יום ${dayLabels[d.getDay()]}, ${d.toLocaleDateString("he-IL", { day: "numeric", month: "long" })}`;
-}
-
 const card = "rounded-[18px] border border-slate-200 bg-white shadow-sm";
-
-/* "היום" / "מחר" / "בעוד יומיים" / "בעוד N ימים" for a lesson within the next week, otherwise
-   nothing (the date itself is already shown) */
-function relativeDayLabel(date: string): string | null {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const lessonDay = new Date(`${date}T00:00:00`);
-  const diff = Math.round((lessonDay.getTime() - today.getTime()) / 86400000);
-  if (diff === 0) return "היום";
-  if (diff === 1) return "מחר";
-  if (diff === 2) return "בעוד יומיים";
-  if (diff >= 3 && diff <= 7) return `בעוד ${diff} ימים`;
-  return null;
-}
 
 /* Student's home page: greeting, the next lesson up front, balance, the interactive booking
    calendar and the latest materials. Lessons/Payments/Materials are also in the navbar. */
