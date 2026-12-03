@@ -20,7 +20,7 @@ type StudentLessonSectionsProps = {
     onCancel: (lesson: Lesson) => void;
 };
 
-const LESSONS_PER_PAGE = 10;
+const LESSONS_PER_PAGE = 5;
 
 const boxClass = "overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm";
 const rowGrid = "md:grid md:grid-cols-[110px_1fr_140px_1fr] md:items-center";
