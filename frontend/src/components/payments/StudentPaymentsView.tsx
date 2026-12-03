@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import ListPager from "../ListPager";
 import PaymentDetailsModal from "./PaymentDetailsModal";
+import { useLessons } from "../../hooks/useLessons";
 import { usePagination } from "../../hooks/usePagination";
 import { apiFetch } from "../../utils/api";
 import { formatMoney } from "../../utils/money";
-import { formatShortDateString } from "../../utils/time";
+import { formatShortDateString, formatTimeOfDay } from "../../utils/time";
 import { hasPaymentDetails, methodLabels } from "../../types/payment";
 import type { Debt, Payment, PaymentDetails } from "../../types/payment";
 
@@ -31,6 +32,8 @@ export default function StudentPaymentsView({ payments, ownDebt }: StudentPaymen
     const [showDetails, setShowDetails] = useState(false);
     const [hourlyRate, setHourlyRate] = useState<number | null>(null);
     const [yearFilter, setYearFilter] = useState<YearFilter>("ALL");
+    const [showBreakdown, setShowBreakdown] = useState(false);
+    const { lessons } = useLessons("STUDENT");
 
     /* A failed request just hides the "payment details" button */
     useEffect(() => {
@@ -58,6 +61,27 @@ export default function StudentPaymentsView({ payments, ownDebt }: StudentPaymen
     const { page, totalPages, visibleItems, setPage } = usePagination(sorted, PAYMENTS_PER_PAGE, yearFilter);
 
     const debt = ownDebt ? Number(ownDebt.debt) : 0;
+
+    /* What the balance is made of: payments are counted against the oldest lessons first, so the
+       lessons left over (the most recent ones) are the ones still owed. A lesson only partly
+       covered shows just the part that's left. */
+    const owedLessons = (() => {
+        let remainingPaid = ownDebt ? Number(ownDebt.totalPaid) : 0;
+        const result: { id: number; date: string; startTime: string; subjectName: string; price: number; owed: number }[] = [];
+        const completed = lessons
+            .filter((lesson) => lesson.status === "COMPLETED")
+            .sort((a, b) => (a.date + a.startTime).localeCompare(b.date + b.startTime));
+        for (const lesson of completed) {
+            const price = Number(lesson.priceAtBooking);
+            if (remainingPaid >= price) {
+                remainingPaid -= price;
+                continue;
+            }
+            result.push({ id: lesson.id, date: lesson.date, startTime: lesson.startTime, subjectName: lesson.subjectName, price, owed: price - remainingPaid });
+            remainingPaid = 0;
+        }
+        return result.reverse();
+    })();
     const canShowDetails = hasPaymentDetails(details);
 
     return (
@@ -66,11 +90,17 @@ export default function StudentPaymentsView({ payments, ownDebt }: StudentPaymen
 
             <div className="mt-6 grid gap-4 sm:grid-cols-3">
                 {ownDebt && (
-                    <div className={`${cardClass} border-s-4 ${debt > 0 ? "border-s-amber-400" : "border-s-emerald-400"}`}>
+                    <div className={cardClass}>
                         <p className="text-sm font-medium text-slate-500">יתרה לתשלום</p>
-                        <p className="mt-2 text-3xl font-bold text-slate-900">{formatMoney(debt > 0 ? debt : 0)}</p>
+                        <p className={`mt-2 text-3xl font-bold ${debt > 0 ? "text-amber-700" : "text-emerald-600"}`}>{formatMoney(debt > 0 ? debt : 0)}</p>
                         <div className="mt-4 border-t border-slate-100 pt-3 text-sm text-slate-400">
-                            {debt > 0 ? "מצב חשבון נוכחי" : "הכל שולם ✓"}
+                            {debt > 0 ? (
+                                <button onClick={() => setShowBreakdown(!showBreakdown)} className="font-semibold text-[#27377d] hover:underline">
+                                    {showBreakdown ? "הסתרת הפירוט" : "מה כלול ביתרה?"}
+                                </button>
+                            ) : (
+                                "הכל שולם ✓"
+                            )}
                         </div>
                         {canShowDetails && debt > 0 && (
                             <button
@@ -110,6 +140,26 @@ export default function StudentPaymentsView({ payments, ownDebt }: StudentPaymen
                     </div>
                 )}
             </div>
+
+            {showBreakdown && debt > 0 && (
+                <section className="mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                    <h2 className="border-b border-slate-100 px-5 py-3 text-base font-extrabold text-slate-900">השיעורים שכלולים ביתרה</h2>
+                    {owedLessons.map((lesson) => (
+                        <div key={lesson.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-slate-100 px-5 py-3 text-[15px] first:border-t-0">
+                            <span className="w-24 text-slate-500">{formatShortDateString(lesson.date)}</span>
+                            <span className="min-w-0 flex-1 font-semibold text-slate-900">{lesson.subjectName}</span>
+                            <span dir="ltr" className="text-slate-500">{formatTimeOfDay(lesson.startTime)}</span>
+                            <span className="w-28 text-end font-semibold text-slate-900">
+                                {formatMoney(lesson.owed)}
+                                {lesson.owed < lesson.price && <span className="block text-xs font-normal text-slate-500">שולם חלקית</span>}
+                            </span>
+                        </div>
+                    ))}
+                    <p className="border-t border-slate-100 bg-slate-50 px-5 py-2.5 text-xs text-slate-500">
+                        התשלומים שהתקבלו מקוזזים מהשיעורים הוותיקים קודם.
+                    </p>
+                </section>
+            )}
 
             <section className="mt-8">
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
