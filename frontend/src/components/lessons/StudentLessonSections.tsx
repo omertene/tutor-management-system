@@ -5,8 +5,8 @@ import { usePagination } from "../../hooks/usePagination";
 import { apiFetch } from "../../utils/api";
 import { CONTACT_PHONE, whatsappDigits } from "../../utils/contact";
 import { longLessonDate, relativeDayLabel, shortLessonDate } from "../../utils/lessonDates";
-import { formatTimeOfDay, monthNames } from "../../utils/time";
-import { STUDENT_MIN_CANCEL_NOTICE_HOURS, lessonMonthKey } from "../../types/lesson";
+import { formatTimeOfDay } from "../../utils/time";
+import { STUDENT_MIN_CANCEL_NOTICE_HOURS } from "../../types/lesson";
 import type { Lesson } from "../../types/lesson";
 import type { Material } from "../../types/material";
 
@@ -26,12 +26,6 @@ const boxClass = "overflow-hidden rounded-2xl border border-slate-200 bg-white s
 const rowGrid = "md:grid md:grid-cols-[110px_1fr_140px_1fr] md:items-center";
 const rowClass = `flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-slate-100 px-4 py-3 text-[15px] first:border-t-0 ${rowGrid}`;
 const headerClass = `hidden bg-slate-100 px-4 py-2.5 text-xs text-slate-500 ${rowGrid}`;
-
-/* "2026-09" -> "ספט׳ 2026" */
-function monthLabel(key: string): string {
-    const [year, month] = key.split("-").map(Number);
-    return `${monthNames[month - 1]} ${year}`;
-}
 
 function LessonTime({ lesson }: { lesson: Lesson }) {
     return (
@@ -155,7 +149,7 @@ export default function StudentLessonSections({ upcoming, completed, canCancel, 
                 </section>
             )}
             {planned.length > LESSONS_PER_PAGE && (
-                <ListPager page={plannedPaging.page} totalPages={plannedPaging.totalPages} totalItems={planned.length} perPage={LESSONS_PER_PAGE} onChange={plannedPaging.setPage} />
+                <ListPager page={plannedPaging.page} totalPages={plannedPaging.totalPages} totalItems={planned.length} perPage={LESSONS_PER_PAGE} onChange={plannedPaging.setPage} hideCount />
             )}
 
             <section>
@@ -170,35 +164,24 @@ export default function StudentLessonSections({ upcoming, completed, canCancel, 
                             <span>שעה</span>
                             <span />
                         </div>
-                        {shownHistory.map((lesson, index) => {
-                            const month = lessonMonthKey(lesson.date);
-                            const startsMonth = index === 0 || lessonMonthKey(shownHistory[index - 1].date) !== month;
-                            return (
-                                <div key={lesson.id}>
-                                    {startsMonth && (
-                                        <div className="border-t border-slate-200 bg-slate-100 px-4 py-1.5 text-xs text-slate-600 first:border-t-0">
-                                            {monthLabel(month)}
-                                        </div>
+                        {shownHistory.map((lesson) => (
+                            <div key={lesson.id} className={rowClass}>
+                                <span>{shortLessonDate(lesson.date)}</span>
+                                <span className="font-semibold text-slate-900">{lesson.subjectName}</span>
+                                <LessonTime lesson={lesson} />
+                                <span>
+                                    {lessonsWithMaterials.has(lesson.id) && (
+                                        <Link to={`/student/materials?lesson=${lesson.id}`} className="text-sm font-semibold text-[#27377d] hover:underline">
+                                            חומרי שיעור
+                                        </Link>
                                     )}
-                                    <div className={rowClass}>
-                                        <span>{shortLessonDate(lesson.date)}</span>
-                                        <span className="font-semibold text-slate-900">{lesson.subjectName}</span>
-                                        <LessonTime lesson={lesson} />
-                                        <span>
-                                            {lessonsWithMaterials.has(lesson.id) && (
-                                                <Link to={`/student/materials?lesson=${lesson.id}`} className="text-sm font-semibold text-[#27377d] hover:underline">
-                                                    חומרי שיעור
-                                                </Link>
-                                            )}
-                                        </span>
-                                    </div>
-                                </div>
-                            );
-                        })}
+                                </span>
+                            </div>
+                        ))}
                     </div>
                 )}
                 {completed.length > LESSONS_PER_PAGE && (
-                    <ListPager page={historyPaging.page} totalPages={historyPaging.totalPages} totalItems={completed.length} perPage={LESSONS_PER_PAGE} onChange={historyPaging.setPage} />
+                    <ListPager page={historyPaging.page} totalPages={historyPaging.totalPages} totalItems={completed.length} perPage={LESSONS_PER_PAGE} onChange={historyPaging.setPage} hideCount />
                 )}
             </section>
 
