@@ -145,14 +145,17 @@ export default function StudentPaymentsView({ payments, ownDebt }: StudentPaymen
                 <section className="mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                     <h2 className="border-b border-slate-100 px-5 py-3 text-base font-extrabold text-slate-900">השיעורים שכלולים ביתרה</h2>
                     {owedLessons.map((lesson) => (
-                        <div key={lesson.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-slate-100 px-5 py-3 text-[15px] first:border-t-0">
-                            <span className="w-24 text-slate-500">{formatShortDateString(lesson.date)}</span>
-                            <span className="min-w-0 flex-1 font-semibold text-slate-900">{lesson.subjectName}</span>
-                            <span dir="ltr" className="text-slate-500">{formatTimeOfDay(lesson.startTime)}</span>
-                            <span className="w-28 text-end font-semibold text-slate-900">
+                        <div key={lesson.id} className="flex items-center justify-between gap-3 border-t border-slate-100 px-5 py-3 first:border-t-0">
+                            <div className="min-w-0">
+                                <p className="truncate text-[15px] font-semibold text-slate-900">{lesson.subjectName}</p>
+                                <p className="text-sm text-slate-500">
+                                    {formatShortDateString(lesson.date)} &middot; <span dir="ltr" className="inline-block">{formatTimeOfDay(lesson.startTime)}</span>
+                                </p>
+                            </div>
+                            <div className="shrink-0 text-end text-[15px] font-semibold text-slate-900">
                                 {formatMoney(lesson.owed)}
                                 {lesson.owed < lesson.price && <span className="block text-xs font-normal text-slate-500">שולם חלקית</span>}
-                            </span>
+                            </div>
                         </div>
                     ))}
                     <p className="border-t border-slate-100 bg-slate-50 px-5 py-2.5 text-xs text-slate-500">
