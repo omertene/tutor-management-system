@@ -101,7 +101,7 @@ export default function StudentLessonSections({ upcoming, completed, canCancel, 
                             ביטול שיעור
                         </button>
                         <span className="text-xs text-[#c7d2fe]">
-                            אפשר לבטל עד {STUDENT_MIN_CANCEL_NOTICE_HOURS} שעות לפני השיעור. אחר כך, לתיאום{" "}
+                            אפשר לבטל עד {STUDENT_MIN_CANCEL_NOTICE_HOURS} שעות לפני השיעור. השיעור קרוב מדי? פנו{" "}
                             {CONTACT_PHONE ? (
                                 <a
                                     href={`https://wa.me/${whatsappDigits(CONTACT_PHONE)}`}
@@ -109,10 +109,10 @@ export default function StudentLessonSections({ upcoming, completed, canCancel, 
                                     rel="noopener noreferrer"
                                     className="underline"
                                 >
-                                    מול המורה
+                                    למורה
                                 </a>
                             ) : (
-                                "מול המורה"
+                                "למורה"
                             )}
                             .
                         </span>
@@ -172,7 +172,7 @@ export default function StudentLessonSections({ upcoming, completed, canCancel, 
                                 <span>
                                     {lessonsWithMaterials.has(lesson.id) && (
                                         <Link to={`/student/materials?lesson=${lesson.id}`} className="text-sm font-semibold text-[#27377d] hover:underline">
-                                            חומרי שיעור
+                                            סיכום
                                         </Link>
                                     )}
                                 </span>
