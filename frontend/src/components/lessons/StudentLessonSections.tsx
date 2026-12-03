@@ -153,7 +153,7 @@ export default function StudentLessonSections({ upcoming, completed, canCancel, 
             )}
 
             <section>
-                <h2 className="mb-3 text-lg font-extrabold text-slate-900">שיעורים שהיו</h2>
+                <h2 className="mb-3 text-lg font-extrabold text-slate-900">שיעורים קודמים</h2>
                 {completed.length === 0 ? (
                     <p className={`${boxClass} px-4 py-8 text-center text-sm text-slate-500`}>עדיין אין שיעורים שהושלמו.</p>
                 ) : (
