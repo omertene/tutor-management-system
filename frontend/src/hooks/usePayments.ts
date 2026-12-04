@@ -13,8 +13,6 @@ export function usePayments(role: string) {
     const [students, setStudents] = useState<Student[]>([]);
     const [allDebts, setAllDebts] = useState<Debt[]>([]);
     const [ownDebt, setOwnDebt] = useState<Debt | null>(null);
-    /* teacher only: what the lessons completed this month are worth */
-    const [earnedThisMonth, setEarnedThisMonth] = useState(0);
     const [errorMessage, setErrorMessage] = useState("");
 
     /* Loads every student's outstanding debt (teacher only) */
@@ -42,9 +40,6 @@ export function usePayments(role: string) {
             else setErrorMessage("טעינת התשלומים נכשלה");
 
             loadAllDebts();
-
-            const earnedRes = await apiFetch(`/teacher/revenue/current-month`);
-            if (earnedRes.ok) setEarnedThisMonth(Number(await earnedRes.json()));
         }
 
         async function loadStudentView() {
@@ -124,7 +119,7 @@ export function usePayments(role: string) {
     }
 
     return {
-        payments, students, allDebts, ownDebt, earnedThisMonth,
+        payments, students, allDebts, ownDebt,
         errorMessage, setErrorMessage,
         createPayment, updatePayment, cancelPayment,
     };

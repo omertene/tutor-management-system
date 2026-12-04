@@ -23,8 +23,6 @@ type TeacherPaymentsViewProps = {
     payments: Payment[];
     students: Student[];
     debts: Debt[];
-    /* total price of the lessons completed this month (work done, not money received) */
-    earnedThisMonth: number;
     onCreate: (body: {
         studentId: number; amount: number; method: string; notes: string; paymentDate: string;
     }) => Promise<string | null>;
@@ -45,7 +43,7 @@ const cardClass = "rounded-2xl border border-slate-200 bg-white shadow-sm";
 const searchClass =
     "rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#3249b0]";
 
-export default function TeacherPaymentsView({ payments, students, debts, earnedThisMonth, onCreate, onUpdate, onCancel, onError }: TeacherPaymentsViewProps) {
+export default function TeacherPaymentsView({ payments, students, debts, onCreate, onUpdate, onCancel, onError }: TeacherPaymentsViewProps) {
     /* ---- record-payment form ---- */
     const [studentId, setStudentId] = useState("");
     const [amount, setAmount] = useState("");
@@ -158,7 +156,7 @@ export default function TeacherPaymentsView({ payments, students, debts, earnedT
             )}
 
             {/* summary */}
-            <section className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-3">
+            <section className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-2">
                 <div className={`${cardClass} px-5 py-4`}>
                     <p className="text-sm font-semibold text-slate-500">סה״כ חובות פתוחים</p>
                     <p className={`mt-1 text-3xl font-extrabold ${totalDebt > 0 ? "text-rose-600" : "text-slate-900"}`}>{formatMoney(totalDebt)}</p>
@@ -168,11 +166,6 @@ export default function TeacherPaymentsView({ payments, students, debts, earnedT
                     <p className="text-sm font-semibold text-slate-500">התקבל החודש</p>
                     <p className="mt-1 text-3xl font-extrabold text-emerald-600">{formatMoney(receivedTotal)}</p>
                     <p className="mt-0.5 text-xs text-slate-500">{receivedThisMonth.length} תשלומים נרשמו</p>
-                </div>
-                <div className={`${cardClass} px-5 py-4`}>
-                    <p className="text-sm font-semibold text-slate-500">הרווחת החודש</p>
-                    <p className="mt-1 text-3xl font-extrabold text-slate-900">{formatMoney(earnedThisMonth)}</p>
-                    <p className="mt-0.5 text-xs text-slate-500">שיעורים שהושלמו</p>
                 </div>
             </section>
 

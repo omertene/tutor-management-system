@@ -15,7 +15,7 @@ function PaymentsPage() {
     const isTeacher = role === "TEACHER";
 
     const {
-        payments, students, allDebts, ownDebt, earnedThisMonth,
+        payments, students, allDebts, ownDebt,
         errorMessage, setErrorMessage,
         createPayment, updatePayment, cancelPayment,
     } = usePayments(role);
@@ -34,7 +34,6 @@ function PaymentsPage() {
                         payments={payments}
                         students={students}
                         debts={allDebts}
-                        earnedThisMonth={earnedThisMonth}
                         onCreate={createPayment}
                         onUpdate={updatePayment}
                         onCancel={cancelPayment}
