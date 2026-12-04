@@ -137,5 +137,7 @@ export function useStatistics() {
         customMonth, setCustomMonth,
         subjectId, setSubjectId,
         compareLabel: range.compareLabel,
+        rangeStart: range.startDate,
+        rangeEnd: range.endDate,
     };
 }

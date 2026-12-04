@@ -1,4 +1,4 @@
-import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from "recharts";
+import { ResponsiveContainer, BarChart, Bar, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from "recharts";
 import { SubjectIcon } from "../SubjectChip";
 import { formatMoney } from "../../utils/money";
 import { formatHours, monthNames } from "../../utils/time";
@@ -37,38 +37,74 @@ function TrendTooltip({ active, payload }: { active?: boolean; payload?: Tooltip
 
 type MonthlyChartCardProps = {
     monthlyTrend: MonthlyTrend[];
+    /* the chosen range, "YYYY-MM-DD" - the chart follows it */
+    rangeStart: string;
+    rangeEnd: string;
     /* true when one subject is selected, so the chart can warn that
        its revenue series is filtered while income received isn't */
     subjectFilterActive: boolean;
 };
 
-export function MonthlyChartCard({ monthlyTrend, subjectFilterActive }: MonthlyChartCardProps) {
-    /* months before the first activity are cut away, but at least the last 6 are always shown */
-    const firstActive = monthlyTrend.findIndex((row) => Number(row.revenue) > 0 || Number(row.incomeReceived) > 0 || row.hours > 0);
-    const startIndex = Math.max(0, Math.min(firstActive === -1 ? monthlyTrend.length : firstActive, monthlyTrend.length - 6));
-    const data = monthlyTrend.slice(startIndex).map((row) => ({
+/* position of a month on one line, so months compare across years */
+const monthIndex = (year: number, month: number) => year * 12 + (month - 1);
+const dateMonthIndex = (date: string) => monthIndex(Number(date.slice(0, 4)), Number(date.slice(5, 7)));
+
+export function MonthlyChartCard({ monthlyTrend, rangeStart, rangeEnd, subjectFilterActive }: MonthlyChartCardProps) {
+    const startIdx = dateMonthIndex(rangeStart);
+    const endIdx = dateMonthIndex(rangeEnd);
+    const inRange = monthlyTrend.filter((row) => {
+        const idx = monthIndex(row.year, row.month);
+        return idx >= startIdx && idx <= endIdx;
+    });
+
+    /* A range of several months shows exactly those months. A single month alone would be one lonely
+       pair of bars, so it is shown as the last 6 months with the chosen month standing out. */
+    let shown: MonthlyTrend[];
+    let highlighted: number | null = null;
+    if (inRange.length >= 2) {
+        /* "all time" starts at year 2000: months before the first activity are cut, keeping at least 6 */
+        const firstActive = inRange.findIndex((row) => Number(row.revenue) > 0 || Number(row.incomeReceived) > 0 || row.hours > 0);
+        const from = Math.max(0, Math.min(firstActive === -1 ? inRange.length : firstActive, inRange.length - 6));
+        shown = inRange.slice(from);
+    } else if (inRange.length === 1) {
+        const at = monthlyTrend.indexOf(inRange[0]);
+        shown = monthlyTrend.slice(Math.max(0, at - 5), at + 1);
+        highlighted = monthIndex(inRange[0].year, inRange[0].month);
+    } else {
+        shown = monthlyTrend.slice(-6);
+    }
+
+    const data = shown.map((row) => ({
         label: monthLabel(row.year, row.month),
         billed: row.revenue,
         received: row.incomeReceived,
         hours: row.hours,
+        faded: highlighted !== null && monthIndex(row.year, row.month) !== highlighted,
     }));
 
     return (
         <section className={`${cardClass} h-full p-5`}>
-            <h2 className="text-base font-extrabold text-slate-900">ביצועים חודשיים</h2>
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="text-base font-extrabold text-slate-900">ביצועים חודשיים</h2>
+                {highlighted !== null && <span className="text-xs text-slate-400">החודש שנבחר מודגש, והחודשים שלפניו להשוואה</span>}
+            </div>
             {subjectFilterActive && (
                 <p className="mt-1 text-xs text-slate-400">החיובים מסוננים לפי המקצוע שנבחר; התשלומים שהתקבלו מכסים תמיד את כל המקצועות.</p>
             )}
             <div dir="ltr" className="mt-3">
                 <ResponsiveContainer width="100%" height={280}>
-                    <BarChart data={data} margin={{ top: 5, right: 10, left: 0, bottom: 5 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                        <XAxis dataKey="label" tick={{ fontSize: 11, fill: COLORS.axis }} />
-                        <YAxis tick={{ fontSize: 11, fill: COLORS.axis }} />
+                    <BarChart data={data} margin={{ top: 5, right: 10, left: 0, bottom: 5 }} barGap={3} barCategoryGap="30%">
+                        <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                        <XAxis dataKey="label" tick={{ fontSize: 12, fill: COLORS.axis }} tickLine={false} />
+                        <YAxis tick={{ fontSize: 11, fill: COLORS.axis }} tickLine={false} axisLine={false} />
                         <Tooltip content={<TrendTooltip />} cursor={{ fill: "#f1f5f9" }} />
-                        <Legend wrapperStyle={{ fontSize: 12 }} />
-                        <Bar dataKey="billed" name="חיובים" fill={COLORS.billed} radius={[3, 3, 0, 0]} />
-                        <Bar dataKey="received" name="תשלומים שהתקבלו" fill={COLORS.received} radius={[3, 3, 0, 0]} />
+                        <Legend wrapperStyle={{ fontSize: 12 }} formatter={(value) => <span className="text-slate-600">{value}</span>} />
+                        <Bar dataKey="billed" name="חיובים" fill={COLORS.billed} radius={[3, 3, 0, 0]} maxBarSize={28}>
+                            {data.map((row) => <Cell key={row.label} fillOpacity={row.faded ? 0.3 : 1} />)}
+                        </Bar>
+                        <Bar dataKey="received" name="תשלומים שהתקבלו" fill={COLORS.received} radius={[3, 3, 0, 0]} maxBarSize={28}>
+                            {data.map((row) => <Cell key={row.label} fillOpacity={row.faded ? 0.3 : 1} />)}
+                        </Bar>
                     </BarChart>
                 </ResponsiveContainer>
             </div>

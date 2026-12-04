@@ -39,7 +39,7 @@ function StatisticsPage() {
         preset, setPreset,
         customMonth, setCustomMonth,
         subjectId, setSubjectId,
-        compareLabel,
+        compareLabel, rangeStart, rangeEnd,
     } = useStatistics();
 
     const year = new Date().getFullYear();
@@ -149,7 +149,7 @@ function StatisticsPage() {
                         </div>
 
                         <div className="mt-4 grid grid-cols-1 items-stretch gap-4 lg:grid-cols-[1.8fr_1fr]">
-                            <MonthlyChartCard monthlyTrend={statistics.monthlyTrend} subjectFilterActive={subjectId !== ""} />
+                            <MonthlyChartCard monthlyTrend={statistics.monthlyTrend} rangeStart={rangeStart} rangeEnd={rangeEnd} subjectFilterActive={subjectId !== ""} />
                             <SubjectBreakdownCard subjectBreakdown={statistics.subjectBreakdown} />
                         </div>
 
