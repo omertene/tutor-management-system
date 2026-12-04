@@ -1,11 +1,12 @@
 import { formatMoney } from "../../utils/money";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { apiFetch, readErrorMessage } from "../../utils/api";
 import { validatePhoneField, validateHourlyRateField } from "../../utils/fieldValidation";
+import { whatsappDigits } from "../../utils/contact";
 import type { Student } from "../../types";
 
-const editInputClass = "rounded-md border border-slate-300 px-2 py-1 text-sm";
-const rowButtonClass = "px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 text-sm font-medium hover:bg-slate-50 transition-colors";
+const editInputClass = "rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#3249b0]";
+const rowButtonClass = "px-3.5 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 text-sm font-semibold hover:bg-slate-50 transition-colors";
 
 type StudentRowProps = {
     student: Student;
@@ -80,7 +81,7 @@ export default function StudentRow({
 
     if (isEditing) {
         return (
-            <div className="px-4 py-3">
+            <div className="bg-slate-50 px-5 py-4">
                 <div className="flex flex-wrap gap-2 items-center">
                     <input placeholder="שם פרטי" value={firstName} onChange={(e) => setFirstName(e.target.value)} className={`${editInputClass} w-32`} />
                     <input placeholder="שם משפחה" value={lastName} onChange={(e) => setLastName(e.target.value)} className={`${editInputClass} w-32`} />
@@ -102,47 +103,108 @@ export default function StudentRow({
         );
     }
 
+    const whatsappHref = student.phone ? `https://wa.me/${whatsappDigits(student.phone)}` : null;
+
     return (
-        <div className="px-4 py-3">
-            <div className="flex flex-wrap items-start justify-between gap-2">
-                <div className="flex flex-col gap-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-medium text-slate-900">
-                            {student.firstName} {student.lastName}
+        <div className={`grid grid-cols-1 gap-3 px-5 py-4 md:grid-cols-[1.2fr_1.4fr_auto] md:items-center md:gap-6 ${student.active ? "" : "opacity-70"}`}>
+            {/* student + notes */}
+            <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[15px] font-extrabold text-slate-900">
+                        {student.firstName} {student.lastName}
+                    </span>
+                    {student.educationLevel && (
+                        <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
+                            {student.educationLevel}
                         </span>
-                        <span className="text-slate-500 text-sm">{student.email}</span>
-                        <span className="text-slate-500 text-sm">{student.phone}</span>
-                        <span className="text-slate-500 text-sm">{formatMoney(student.hourlyRate)} לשעה</span>
-                        {debt > 0 && (
-                            <span className="text-sm font-medium text-red-600">חוב: {formatMoney(debt)}</span>
-                        )}
-                        <span
-                            className={`text-xs font-medium px-2 py-0.5 rounded-full ${
-                                student.active ? "bg-green-50 text-green-700" : "bg-slate-100 text-slate-500"
-                            }`}
-                        >
-                            {student.active ? "פעיל" : "לא פעיל"}
-                        </span>
-                    </div>
-                    {(student.educationLevel || student.notes) && (
-                        <div className="flex items-start gap-2 flex-wrap text-sm text-slate-500">
-                            {student.educationLevel && (
-                                <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">
-                                    {student.educationLevel}
-                                </span>
-                            )}
-                            {student.notes && <span className="italic">{student.notes}</span>}
-                        </div>
                     )}
                 </div>
-                <div className="flex gap-2">
-                    <button onClick={startEdit} className={rowButtonClass}>עריכה</button>
-                    <button onClick={() => onOpenCredentials(student)} className={rowButtonClass}>פרטי התחברות</button>
-                    <button onClick={() => onToggleActive(student)} className={rowButtonClass}>
-                        {student.active ? "השבתה" : "הפעלה מחדש"}
-                    </button>
+                {student.notes && <p className="mt-0.5 truncate text-xs text-slate-500">{student.notes}</p>}
+            </div>
+
+            {/* account state + contact */}
+            <div className="flex flex-col items-start gap-1.5 md:items-end">
+                <div className="flex flex-wrap items-center gap-1.5">
+                    {debt > 0 && (
+                        <span className="rounded-md border border-rose-200 bg-rose-50 px-2 py-0.5 text-xs font-bold text-rose-700">
+                            חוב: {formatMoney(debt)}
+                        </span>
+                    )}
+                    <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-semibold text-slate-700">
+                        {formatMoney(student.hourlyRate)} לשעה
+                    </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
+                    <span dir="ltr" className="inline-block">{student.email}</span>
+                    {student.phone && (
+                        <span className="flex items-center gap-1.5">
+                            {whatsappHref && (
+                                <a
+                                    href={whatsappHref}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    aria-label="שליחת הודעה בוואטסאפ"
+                                    className="flex h-6 w-6 items-center justify-center rounded-full border border-emerald-200 bg-emerald-50 text-emerald-600 hover:bg-emerald-100"
+                                >
+                                    <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="currentColor"><path d="M4 4h16v12H8l-4 4V4Z" /></svg>
+                                </a>
+                            )}
+                            <span dir="ltr" className="inline-block">{student.phone}</span>
+                        </span>
+                    )}
                 </div>
             </div>
+
+            {/* actions */}
+            <div className="flex items-center gap-1 md:justify-end">
+                <button onClick={startEdit} className={rowButtonClass}>עריכה</button>
+                <RowMenu
+                    items={[
+                        { label: "פרטי התחברות", onClick: () => onOpenCredentials(student) },
+                        { label: student.active ? "השבתה" : "הפעלה מחדש", onClick: () => onToggleActive(student) },
+                    ]}
+                />
+            </div>
+        </div>
+    );
+}
+
+/* The "⋮" overflow menu for the rarely used row actions */
+function RowMenu({ items }: { items: { label: string; onClick: () => void }[] }) {
+    const [open, setOpen] = useState(false);
+    const ref = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        if (!open) return;
+        function onDown(e: MouseEvent) {
+            if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+        }
+        document.addEventListener("mousedown", onDown);
+        return () => document.removeEventListener("mousedown", onDown);
+    }, [open]);
+
+    return (
+        <div ref={ref} className="relative">
+            <button
+                onClick={() => setOpen((v) => !v)}
+                aria-label="פעולות נוספות"
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-lg leading-none text-slate-500 hover:bg-slate-100"
+            >
+                &#8942;
+            </button>
+            {open && (
+                <div className="absolute end-0 top-9 z-20 min-w-36 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-lg">
+                    {items.map((item) => (
+                        <button
+                            key={item.label}
+                            onClick={() => { setOpen(false); item.onClick(); }}
+                            className="block w-full px-4 py-2 text-start text-sm text-slate-700 hover:bg-slate-50"
+                        >
+                            {item.label}
+                        </button>
+                    ))}
+                </div>
+            )}
         </div>
     );
 }
