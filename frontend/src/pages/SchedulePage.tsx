@@ -26,10 +26,10 @@ import {
 
 /* Lesson colors follow what the teacher has to do next: an upcoming lesson is dark navy, a lesson
    whose time passed but was not yet marked is amber (it still needs a decision), a completed one is
-   the lighter navy the student sees for past lessons */
+   a pale quiet blue, clearly different from the dark upcoming ones */
 const upcomingLessonStyle = "bg-[#1e2a66] hover:bg-[#18214f] text-white";
 const needsMarkingLessonStyle = "bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300";
-const completedLessonStyle = "bg-[#5a67a8] hover:bg-[#4a5698] text-white";
+const completedLessonStyle = "bg-[#e3e7f5] hover:bg-[#d3d9ee] text-[#3a4580] border border-[#c7cdea]";
 
 /* Unavailable time (outside the weekly rules): diagonal stripes, like the student's grid */
 const hatchStyle = { backgroundImage: "repeating-linear-gradient(135deg,#f8fafc,#f8fafc 6px,#eef2f7 6px,#eef2f7 12px)" };
@@ -119,11 +119,22 @@ function SchedulePage() {
        availability" only where the backend would accept it (no rule overlaps),
        "Block this time" only where some rule does overlap */
     function openPopupForRange(dayIndex: number, startHour: number, endHour: number) {
+        const isUnavailable = !isRangeCoveredByRule(dayIndex, startHour, endHour, scheduleRules);
+
+        /* Time that already passed can't get availability or a block, so skip the
+           choose-action popup and go straight to booking (recording) a lesson */
+        const rangeEnd = new Date(weekDates[dayIndex]);
+        rangeEnd.setHours(endHour, 0, 0, 0);
+        if (rangeEnd <= now) {
+            setLessonDraft(draftForNewLesson(dayDateString(weekDates, dayIndex), hourToTime(startHour), hourToTime(endHour), isUnavailable));
+            return;
+        }
+
         setSelectedRange({
             date: dayDateString(weekDates, dayIndex),
             startTime: hourToTime(startHour),
             endTime: hourToTime(endHour),
-            isUnavailable: !isRangeCoveredByRule(dayIndex, startHour, endHour, scheduleRules),
+            isUnavailable,
         });
     }
 
@@ -185,7 +196,7 @@ function SchedulePage() {
     function phoneRows(dayIndex: number) {
         const dateStr = dayDateString(weekDates, dayIndex);
         const rows: (
-            | { key: string; kind: "hour"; hour: number; available: boolean }
+            | { key: string; kind: "hour"; hour: number; available: boolean; past: boolean }
             | { key: string; kind: "lesson"; lesson: TeacherLesson }
             | { key: string; kind: "override"; override: ScheduleOverride }
         )[] = [];
@@ -207,7 +218,9 @@ function SchedulePage() {
                 }
                 continue;
             }
-            rows.push({ key: `h${hour}`, kind: "hour", hour, available: isRangeCoveredByRule(dayIndex, hour, hour + 1, scheduleRules) });
+            const hourEndDate = new Date(weekDates[dayIndex]);
+            hourEndDate.setHours(hour + 1, 0, 0, 0);
+            rows.push({ key: `h${hour}`, kind: "hour", hour, available: isRangeCoveredByRule(dayIndex, hour, hour + 1, scheduleRules), past: hourEndDate <= now });
         }
         return rows;
     }
@@ -247,7 +260,7 @@ function SchedulePage() {
                                 ממתין לאישור
                             </span>
                             <span className="flex items-center gap-1.5">
-                                <span className="inline-block h-3 w-3 rounded bg-[#5a67a8]" />
+                                <span className="inline-block h-3 w-3 rounded border border-[#c7cdea] bg-[#e3e7f5]" />
                                 הושלם
                             </span>
                             <span className="flex items-center gap-1.5">
@@ -337,11 +350,11 @@ function SchedulePage() {
                                             type="button"
                                             onClick={() => openPopupForRange(phoneDay, row.hour, row.hour + 1)}
                                             className={`rounded-xl border py-3 text-[15px] font-bold ${
-                                                row.available
+                                                row.available && !row.past
                                                     ? "border-emerald-300 bg-emerald-50 text-emerald-800 active:bg-emerald-100"
                                                     : "border-slate-200 text-slate-400 active:bg-slate-100"
                                             }`}
-                                            style={row.available ? undefined : hatchStyle}
+                                            style={row.available || row.past ? undefined : hatchStyle}
                                         >
                                             <span dir="ltr">{hourToTime(row.hour)}</span>
                                         </button>
@@ -405,6 +418,8 @@ function SchedulePage() {
                                                             className={`block h-full w-full rounded-lg border transition-colors ${
                                                                 inDragSelection
                                                                     ? "border-[#1e2a66] bg-[#dfe4f2]"
+                                                                    : isPastHour && (allCovered || !noneCovered)
+                                                                        ? "border-slate-100 bg-[#fbfcfe] group-hover:border-slate-300"
                                                                     : allCovered
                                                                         ? "border-emerald-300 bg-emerald-50 group-hover:border-emerald-500 group-hover:bg-emerald-100"
                                                                         : noneCovered
@@ -412,7 +427,7 @@ function SchedulePage() {
                                                                             : "border-emerald-200"
                                                             }`}
                                                             style={
-                                                                inDragSelection || allCovered
+                                                                inDragSelection || allCovered || isPastHour
                                                                     ? undefined
                                                                     : noneCovered
                                                                         ? isPastHour ? undefined : hatchStyle
