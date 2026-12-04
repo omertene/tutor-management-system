@@ -19,14 +19,16 @@ export function useDashboard() {
     const [lessonsThisWeekCount, setLessonsThisWeekCount] = useState(0);
     const [minutesThisWeek, setMinutesThisWeek] = useState(0);
     const [revenueThisMonth, setRevenueThisMonth] = useState(0);
+    const [receivedThisMonth, setReceivedThisMonth] = useState(0);
 
     /* Reloads all four dashboard fetches and updates the derived counts */
     const refresh = useCallback(async () => {
-        const [studentsData, lessonsData, debtsData, revenueData] = await Promise.all([
+        const [studentsData, lessonsData, debtsData, revenueData, receivedData] = await Promise.all([
             loadStudentsList(),
             loadLessonsData(),
             loadDebtsList(),
             loadRevenueThisMonth(),
+            loadReceivedThisMonth(),
         ]);
 
         if (studentsData) setStudents(studentsData);
@@ -39,6 +41,7 @@ export function useDashboard() {
         }
         if (debtsData) setDebts(debtsData);
         if (revenueData !== null) setRevenueThisMonth(revenueData);
+        if (receivedData !== null) setReceivedThisMonth(receivedData);
     }, []);
 
     useEffect(() => {
@@ -81,6 +84,7 @@ export function useDashboard() {
         lessonsThisWeekCount,
         minutesThisWeek,
         revenueThisMonth,
+        receivedThisMonth,
         refresh,
         completeLesson,
         cancelLesson,
@@ -163,4 +167,16 @@ async function loadRevenueThisMonth(): Promise<number | null> {
     const response = await apiFetch(`/teacher/revenue/current-month`);
     if (!response.ok) return null;
     return (await response.json()) as number;
+}
+
+/* Loads the total of payments received this month (by payment date), as opposed to
+   the revenue above, which counts lessons done this month whether or not they're paid yet */
+async function loadReceivedThisMonth(): Promise<number | null> {
+    const response = await apiFetch(`/teacher/payments`);
+    if (!response.ok) return null;
+    const payments = (await response.json()) as { amount: number; paymentDate: string }[];
+    const monthPrefix = toDateString(new Date()).slice(0, 7);
+    return payments
+        .filter((payment) => payment.paymentDate.startsWith(monthPrefix))
+        .reduce((sum, payment) => sum + Number(payment.amount), 0);
 }

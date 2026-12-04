@@ -30,7 +30,7 @@ function TeacherDashboard() {
     const {
         students, errorMessage,
         todaysLessons, tomorrowsLessons, needsCompletionLessons, debts,
-        lessonsThisWeekCount, minutesThisWeek, revenueThisMonth,
+        lessonsThisWeekCount, minutesThisWeek, revenueThisMonth, receivedThisMonth,
         refresh, completeLesson, cancelLesson,
     } = useDashboard();
 
@@ -71,8 +71,9 @@ function TeacherDashboard() {
 
                 <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
                     <div className={statCardClass}>
-                        <p className="text-sm text-slate-500">הכנסות החודש</p>
+                        <p className="text-sm text-slate-500">הרווחת החודש</p>
                         <p className="mt-1 text-2xl font-extrabold text-slate-900">{formatMoney(revenueThisMonth)}</p>
+                        <p className="mt-0.5 text-xs text-slate-500">התקבל החודש: {formatMoney(receivedThisMonth)}</p>
                     </div>
                     <div className={statCardClass}>
                         <p className="text-sm text-slate-500">חובות פתוחים</p>
