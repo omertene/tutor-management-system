@@ -12,20 +12,22 @@ import type { Material } from "../../types/material";
 
 type MaterialRowProps = {
     material: Material;
+    /* start with a note already open (when the page shows just that one material) */
+    openNote?: boolean;
     onDownload: (materialId: number, fileName: string) => void;
     onDelete: (material: Material) => void;
 };
 
 /* shared with the header row in the list so the columns line up */
-export const materialGridClass = "md:grid-cols-[2.4fr_1.2fr_1.5fr_1fr_auto]";
+export const materialGridClass = "md:grid-cols-[2.4fr_1.2fr_1.5fr_1.1fr_9.5rem]";
 
 const actionClass =
     "rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50";
 
-export default function MaterialRow({ material, onDownload, onDelete }: MaterialRowProps) {
+export default function MaterialRow({ material, openNote = false, onDownload, onDelete }: MaterialRowProps) {
     const [menuOpen, setMenuOpen] = useState(false);
     const [confirming, setConfirming] = useState(false);
-    const [noteOpen, setNoteOpen] = useState(false);
+    const [noteOpen, setNoteOpen] = useState(openNote);
 
     return (
         <div className="px-5 py-4">

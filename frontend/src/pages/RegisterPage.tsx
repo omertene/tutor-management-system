@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import NavBar from "../components/NavBar";
 import AddStudentModal from "../components/AddStudentModal";
 import StudentRow from "../components/students/StudentRow";
@@ -21,6 +22,26 @@ function RegisterPage() {
     const [credentialsStudent, setCredentialsStudent] = useState<Student | null>(null);
 
     const [tagFilter, setTagFilter] = useState("");
+
+    /* "?edit=ID" (from the student file) opens that student's row in edit mode. Read once, then
+       dropped from the address; an inactive student is found by switching to the inactive list */
+    const [searchParams, setSearchParams] = useSearchParams();
+    const [editId] = useState(() => {
+        const value = searchParams.get("edit");
+        return value && /^\d+$/.test(value) ? Number(value) : null;
+    });
+    useEffect(() => {
+        if (editId !== null) setSearchParams({}, { replace: true });
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+    const [triedInactive, setTriedInactive] = useState(false);
+    useEffect(() => {
+        if (editId === null || triedInactive || showingInactive) return;
+        if (students.length > 0 && !students.some((s) => s.id === editId)) {
+            setTriedInactive(true);
+            void loadStudents(true);
+        }
+    }, [editId, students, triedInactive, showingInactive, loadStudents]);
 
     /* distinct education levels ("tags") among the loaded students */
     const tags = Array.from(new Set(students.map((s) => s.educationLevel).filter((t): t is string => !!t)));
@@ -115,6 +136,7 @@ function RegisterPage() {
                                 onError={setErrorMessage}
                                 onOpenCredentials={setCredentialsStudent}
                                 onToggleActive={toggleActive}
+                                startEditing={student.id === editId}
                             />
                         ))}
                     </div>

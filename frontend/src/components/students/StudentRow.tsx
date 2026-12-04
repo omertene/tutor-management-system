@@ -16,16 +16,22 @@ type StudentRowProps = {
     onError: (message: string) => void;
     onOpenCredentials: (student: Student) => void;
     onToggleActive: (student: Student) => void;
+    /* open straight in edit mode (arriving from the student file) */
+    startEditing?: boolean;
 };
 
 /* One row of the roster that doubles as its own inline edit form. Draft
    values live here (not on the page) so only this row re-renders while
    editing, and opening a second row can't inherit half-typed values. */
 export default function StudentRow({
-    student, debt, onSaved, onError, onOpenCredentials, onToggleActive,
+    student, debt, onSaved, onError, onOpenCredentials, onToggleActive, startEditing = false,
 }: StudentRowProps) {
     const navigate = useNavigate();
-    const [isEditing, setIsEditing] = useState(false);
+    const [isEditing, setIsEditing] = useState(startEditing);
+    const editRef = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        if (startEditing) editRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, [startEditing]);
     const [firstName, setFirstName] = useState(student.firstName);
     const [lastName, setLastName] = useState(student.lastName);
     const [phone, setPhone] = useState(student.phone ?? "");
@@ -83,7 +89,7 @@ export default function StudentRow({
 
     if (isEditing) {
         return (
-            <div className="bg-slate-50 px-5 py-4">
+            <div ref={editRef} className="bg-slate-50 px-5 py-4">
                 <div className="flex flex-wrap gap-2 items-center">
                     <input placeholder="שם פרטי" value={firstName} onChange={(e) => setFirstName(e.target.value)} className={`${editInputClass} w-32`} />
                     <input placeholder="שם משפחה" value={lastName} onChange={(e) => setLastName(e.target.value)} className={`${editInputClass} w-32`} />

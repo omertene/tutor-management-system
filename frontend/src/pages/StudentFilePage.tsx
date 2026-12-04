@@ -6,6 +6,7 @@ import { useStudentFile } from "../hooks/useStudentFile";
 import { hasLessonStarted } from "../types/lesson";
 import type { Lesson } from "../types/lesson";
 import { materialTypeLabels, typeStyles } from "../types/material";
+import type { Material } from "../types/material";
 import { methodLabels } from "../types/payment";
 import { teacherLinks } from "../constants/navLinks";
 import { whatsappDigits } from "../utils/contact";
@@ -94,6 +95,7 @@ export default function StudentFilePage() {
                             </div>
 
                             <div className="flex flex-wrap gap-2">
+                                <Link to={`/teacher/register?edit=${student.id}`} className={actionButton}>עריכת פרטים</Link>
                                 <Link to="/teacher/schedule-rules" className={actionButton}>לוח זמנים</Link>
                                 <Link to={`/teacher/materials?addStudent=${student.id}`} className={actionButton}>הוספת חומר</Link>
                                 <Link
@@ -143,7 +145,7 @@ export default function StudentFilePage() {
                             <div className={`${cardClass} px-5 py-4`}>
                                 <p className="text-sm font-semibold text-slate-500">חומרי לימוד</p>
                                 <p className="mt-1 text-2xl font-extrabold text-slate-900">{materials.length}</p>
-                                <p className="mt-0.5 text-xs text-slate-500">{payments.length} תשלומים נרשמו</p>
+                                <p className="mt-0.5 text-xs text-slate-500">{materialSummary(materials)}</p>
                             </div>
                         </section>
 
@@ -168,7 +170,10 @@ export default function StudentFilePage() {
                             {/* payments */}
                             <section className={`${cardClass} overflow-hidden`}>
                                 <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3">
-                                    <h2 className="text-base font-extrabold text-slate-900">תשלומים אחרונים</h2>
+                                    <h2 className="text-base font-extrabold text-slate-900">
+                                        תשלומים אחרונים
+                                        <span className="ms-2 text-xs font-normal text-slate-400">{payments.length} תשלומים נרשמו</span>
+                                    </h2>
                                     <Link to={`/teacher/payments?student=${student.id}`} className="text-xs font-semibold text-[#3249b0] hover:underline">רישום תשלום</Link>
                                 </div>
                                 {recentPayments.length === 0 && <p className="px-5 py-8 text-center text-sm text-slate-500">אין תשלומים עדיין.</p>}
@@ -195,7 +200,7 @@ export default function StudentFilePage() {
                             {recentMaterials.length === 0 && <p className="px-5 py-8 text-center text-sm text-slate-500">אין חומרי לימוד עדיין.</p>}
                             <div className="divide-y divide-slate-100">
                                 {recentMaterials.map((material) => (
-                                    <div key={material.id} className="flex items-center gap-3 px-5 py-3">
+                                    <Link key={material.id} to={`/teacher/materials?material=${material.id}`} className="flex items-center gap-3 px-5 py-3 transition-colors hover:bg-slate-50">
                                         <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${typeStyles[material.type]}`} title={materialTypeLabels[material.type]}>
                                             <MaterialTypeIcon type={material.type} className="h-4 w-4" />
                                         </span>
@@ -208,7 +213,7 @@ export default function StudentFilePage() {
                                             </p>
                                         </div>
                                         {material.lessonSubject && <SubjectChip name={material.lessonSubject} />}
-                                    </div>
+                                    </Link>
                                 ))}
                             </div>
                         </section>
@@ -217,6 +222,17 @@ export default function StudentFilePage() {
             </main>
         </div>
     );
+}
+
+/* "3 קבצים · 2 קישורים" for the materials card */
+function materialSummary(materials: Material[]): string {
+    const count = (type: Material["type"]) => materials.filter((m) => m.type === type).length;
+    const parts = [
+        count("FILE") > 0 ? `${count("FILE")} קבצים` : "",
+        count("LINK") > 0 ? `${count("LINK")} קישורים` : "",
+        count("NOTE") > 0 ? `${count("NOTE")} הערות` : "",
+    ].filter(Boolean);
+    return parts.length > 0 ? parts.join(" · ") : "אין חומרים";
 }
 
 function LessonLine({ lesson }: { lesson: Lesson }) {

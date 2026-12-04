@@ -27,6 +27,10 @@ function MaterialsPage() {
     const lessonIdParam = searchParams.get("lesson");
     const lessonIdFilter = lessonIdParam !== null && /^\d+$/.test(lessonIdParam) ? Number(lessonIdParam) : null;
 
+    /* "?material=ID" (from the student file) shows just that material */
+    const materialParam = searchParams.get("material");
+    const materialIdFilter = materialParam !== null && /^\d+$/.test(materialParam) ? Number(materialParam) : null;
+
     /* "?addStudent=ID&addLesson=ID" (from "add material" on a teacher's lesson) opens the form pre-filled.
        Read once, then removed from the address so a refresh doesn't reopen it */
     const [prefill] = useState(() => {
@@ -55,6 +59,7 @@ function MaterialsPage() {
                         subjects={subjects}
                         prefill={prefill}
                         lessonIdFilter={lessonIdFilter}
+                        materialIdFilter={materialIdFilter}
                         onClearLessonFilter={() => setSearchParams({})}
                         onCreated={addMaterial}
                         onDownload={downloadMaterial}

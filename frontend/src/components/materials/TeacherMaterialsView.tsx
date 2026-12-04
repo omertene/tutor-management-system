@@ -32,6 +32,8 @@ type TeacherMaterialsViewProps = {
     /* set when the page was opened from "add material" on a lesson */
     prefill: { studentId: string; lessonId: string } | null;
     lessonIdFilter: number | null;
+    /* "?material=ID": show just that one (from the student file) */
+    materialIdFilter: number | null;
     onClearLessonFilter: () => void;
     onCreated: (material: Material) => void;
     onDownload: (materialId: number, fileName: string) => void;
@@ -40,7 +42,7 @@ type TeacherMaterialsViewProps = {
 };
 
 export default function TeacherMaterialsView({
-    materials, students, subjects, prefill, lessonIdFilter, onClearLessonFilter, onCreated, onDownload, onDelete, onError,
+    materials, students, subjects, prefill, lessonIdFilter, materialIdFilter, onClearLessonFilter, onCreated, onDownload, onDelete, onError,
 }: TeacherMaterialsViewProps) {
     const [showForm, setShowForm] = useState(prefill !== null);
     const [tab, setTab] = useState<TabKey>("ALL");
@@ -53,6 +55,7 @@ export default function TeacherMaterialsView({
     /* everything except the tab, so each tab can show how many it would contain */
     const beforeTab = materials
         .filter((m) => lessonIdFilter === null || m.lessonId === lessonIdFilter)
+        .filter((m) => materialIdFilter === null || m.id === materialIdFilter)
         .filter((m) => !studentFilter || String(m.studentId) === studentFilter)
         .filter((m) => subjectFilter === "ALL" || m.lessonSubject === subjectFilter)
         .filter((m) => !query || `${m.studentFirstName} ${m.studentLastName}`.toLowerCase().includes(query) || m.title.toLowerCase().includes(query));
@@ -64,7 +67,7 @@ export default function TeacherMaterialsView({
         .sort((a, b) => b.uploadedAt.localeCompare(a.uploadedAt));
 
     const { page, totalPages, visibleItems, setPage } = usePagination(
-        filtered, MATERIALS_PER_PAGE, `${tab}|${search}|${studentFilter}|${subjectFilter}|${lessonIdFilter}`
+        filtered, MATERIALS_PER_PAGE, `${tab}|${search}|${studentFilter}|${subjectFilter}|${lessonIdFilter}|${materialIdFilter}`
     );
 
     const lessonMaterial = lessonIdFilter !== null ? materials.find((m) => m.lessonId === lessonIdFilter) : undefined;
@@ -82,6 +85,15 @@ export default function TeacherMaterialsView({
             </div>
 
             {showForm && <AddMaterialForm students={students} prefill={prefill} onCreated={onCreated} onError={onError} />}
+
+            {materialIdFilter !== null && (
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#c7cdea] bg-[#eef1f8] px-5 py-3">
+                    <p className="text-sm font-semibold text-[#27377d]">מוצג חומר אחד</p>
+                    <button onClick={onClearLessonFilter} className="rounded-full border border-[#c7cdea] bg-white px-4 py-1.5 text-sm font-medium text-[#27377d] hover:bg-slate-50">
+                        הצגת כל החומרים
+                    </button>
+                </div>
+            )}
 
             {lessonIdFilter !== null && (
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#c7cdea] bg-[#eef1f8] px-5 py-3">
@@ -140,7 +152,7 @@ export default function TeacherMaterialsView({
 
             <section className="mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                 <div className={`hidden gap-x-4 border-b border-slate-100 bg-slate-50 px-5 py-2.5 text-xs font-semibold text-slate-500 md:grid ${materialGridClass}`}>
-                    <span>חומר</span><span>תלמיד</span><span>שיעור</span><span>הועלה</span><span className="w-[8.5rem] text-end">פעולות</span>
+                    <span>חומר</span><span>תלמיד</span><span>שיעור</span><span>הועלה בתאריך</span><span className="text-end">פעולות</span>
                 </div>
                 <div className="divide-y divide-slate-100">
                     {visibleItems.length === 0 && (
@@ -149,7 +161,7 @@ export default function TeacherMaterialsView({
                         </p>
                     )}
                     {visibleItems.map((material) => (
-                        <MaterialRow key={material.id} material={material} onDownload={onDownload} onDelete={onDelete} />
+                        <MaterialRow key={material.id} material={material} openNote={materialIdFilter !== null} onDownload={onDownload} onDelete={onDelete} />
                     ))}
                 </div>
             </section>
