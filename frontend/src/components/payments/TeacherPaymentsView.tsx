@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import StudentPicker from "../StudentPicker";
 import ListPager from "../ListPager";
 import PaymentRow from "./PaymentRow";
@@ -30,6 +31,8 @@ type TeacherPaymentsViewProps = {
         studentId: number; amount: number; method: string; notes: string; paymentDate: string;
     }) => Promise<string | null>;
     onCancel: (payment: Payment) => void;
+    /* a student to start the form on (from the student file) */
+    initialStudentId?: string;
     onError: (message: string) => void;
 };
 
@@ -43,9 +46,9 @@ const cardClass = "rounded-2xl border border-slate-200 bg-white shadow-sm";
 const searchClass =
     "rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#3249b0]";
 
-export default function TeacherPaymentsView({ payments, students, debts, onCreate, onUpdate, onCancel, onError }: TeacherPaymentsViewProps) {
+export default function TeacherPaymentsView({ payments, students, debts, onCreate, onUpdate, onCancel, onError, initialStudentId = "" }: TeacherPaymentsViewProps) {
     /* ---- record-payment form ---- */
-    const [studentId, setStudentId] = useState("");
+    const [studentId, setStudentId] = useState(initialStudentId);
     const [amount, setAmount] = useState("");
     const [method, setMethod] = useState<PaymentMethod>("PAYBOX");
     const [notes, setNotes] = useState("");
@@ -279,7 +282,7 @@ export default function TeacherPaymentsView({ payments, students, debts, onCreat
                                 const reminder = d.debt > 0 ? reminderLink(d) : null;
                                 return (
                                     <div key={d.studentId} className="grid grid-cols-2 items-center gap-x-4 gap-y-2 px-5 py-3.5 md:grid-cols-[1.3fr_1fr_1fr_1.2fr_1.8fr]">
-                                        <span className="col-span-2 text-sm font-bold text-slate-900 md:col-span-1">{d.studentFirstName} {d.studentLastName}</span>
+                                        <Link to={`/teacher/students/${d.studentId}`} className="col-span-2 text-sm font-bold text-slate-900 hover:text-[#3249b0] hover:underline md:col-span-1">{d.studentFirstName} {d.studentLastName}</Link>
                                         <span className="text-sm text-slate-600"><span className="text-slate-400 md:hidden">חויב: </span>{formatMoney(d.totalOwed)}</span>
                                         <span className="text-sm text-slate-600"><span className="text-slate-400 md:hidden">שולם: </span>{formatMoney(d.totalPaid)}</span>
                                         <span>

@@ -71,7 +71,7 @@ function RegisterPage() {
                                 onChange={(e) => setTagFilter(e.target.value)}
                                 className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#3249b0]"
                             >
-                                <option value="">כל התגיות</option>
+                                <option value="">כל רמות הלימוד</option>
                                 {tags.map((tag) => (
                                     <option key={tag} value={tag}>{tag}</option>
                                 ))}

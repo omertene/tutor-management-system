@@ -91,8 +91,7 @@ function TeacherDashboard() {
                                     {formatNextLessonWhen(nextLesson.date)} &middot;{" "}
                                     <span dir="ltr" className="inline-block">{formatTimeOfDay(nextLesson.startTime)}</span>
                                 </p>
-                                {/* TODO: point at the student file once that page exists */}
-                                <Link to="/teacher/register" className="mt-1.5 inline-block text-xs font-semibold text-[#3249b0] hover:underline">
+                                <Link to={`/teacher/students/${nextLesson.studentId}`} className="mt-1.5 inline-block text-xs font-semibold text-[#3249b0] hover:underline">
                                     פתח תיק תלמיד &larr;
                                 </Link>
                             </>

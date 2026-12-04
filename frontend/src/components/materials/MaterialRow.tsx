@@ -1,7 +1,9 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { materialTypeLabels, typeStyles } from "../../types/material";
 import { formatDateAndTime, formatDateTimeString } from "../../utils/time";
 import { MaterialTypeIcon } from "./MaterialTypeIcon";
+import SubjectChip from "../SubjectChip";
 import type { Material } from "../../types/material";
 
 /* One material card in the teacher's list: type, title, student and subject chips, a line about
@@ -45,23 +47,26 @@ export default function MaterialRow({ material, onDownload, onDelete }: Material
 
                 <p className="text-sm font-semibold text-slate-800">
                     <span className="me-1 text-xs font-normal text-slate-400 md:hidden">תלמיד:</span>
-                    {material.studentFirstName} {material.studentLastName}
+                    <Link to={`/teacher/students/${material.studentId}`} className="hover:text-[#3249b0] hover:underline">
+                        {material.studentFirstName} {material.studentLastName}
+                    </Link>
                 </p>
 
-                <div className="flex flex-wrap items-center gap-2">
+                {/* subject on top, its date underneath - both start at the same edge in every row */}
+                <div className="flex flex-col items-start gap-1">
                     {material.lessonSubject && material.lessonDate && material.lessonStartTime ? (
                         <>
-                            <span className="rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs font-bold text-amber-800">{material.lessonSubject}</span>
-                            <span dir="ltr" className="text-xs text-slate-500">{formatDateAndTime(material.lessonDate, material.lessonStartTime)}</span>
+                            <SubjectChip name={material.lessonSubject} />
+                            <span className="text-xs text-slate-500"><span dir="ltr" className="inline-block">{formatDateAndTime(material.lessonDate, material.lessonStartTime)}</span></span>
                         </>
                     ) : (
                         <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-500">חומר כללי</span>
                     )}
                 </div>
 
-                <p dir="ltr" className="text-start text-xs text-slate-500 md:text-sm">{formatDateTimeString(material.uploadedAt)}</p>
+                <p className="text-sm text-slate-600"><span dir="ltr" className="inline-block">{formatDateTimeString(material.uploadedAt)}</span></p>
 
-                <div className="flex items-center gap-2 md:justify-end">
+                <div className="flex items-center justify-end gap-2">
                     {material.type === "LINK" && material.url && (
                         <a href={material.url} target="_blank" rel="noreferrer" className={actionClass}>פתיחת קישור</a>
                     )}

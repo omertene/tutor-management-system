@@ -1,3 +1,4 @@
+import { useSearchParams } from "react-router-dom";
 import NavBar from "../components/NavBar";
 import TeacherPaymentsView from "../components/payments/TeacherPaymentsView";
 import StudentPaymentsView from "../components/payments/StudentPaymentsView";
@@ -13,6 +14,10 @@ function PaymentsPage() {
     const token = localStorage.getItem("token") ?? "";
     const { role } = decodeToken(token);
     const isTeacher = role === "TEACHER";
+    /* "?student=ID" (from the student file) starts the record-payment form on that student */
+    const [searchParams] = useSearchParams();
+    const studentParam = searchParams.get("student");
+    const initialStudentId = studentParam && /^\d+$/.test(studentParam) ? studentParam : "";
 
     const {
         payments, students, allDebts, ownDebt,
@@ -38,6 +43,7 @@ function PaymentsPage() {
                         onUpdate={updatePayment}
                         onCancel={cancelPayment}
                         onError={setErrorMessage}
+                        initialStudentId={initialStudentId}
                     />
                 )}
             </main>

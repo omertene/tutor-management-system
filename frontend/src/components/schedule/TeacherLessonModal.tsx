@@ -1,5 +1,6 @@
 import { lessonStatusLabels } from "../../types/lesson";
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import Modal from "../Modal";
 import type { TeacherLesson } from "../../types/schedule";
 import { formatMoney } from "../../utils/money";
@@ -78,8 +79,9 @@ export default function TeacherLessonModal({
     return (
         <Modal title="שיעור" onClose={onClose}>
             <div className="flex flex-col gap-2">
-                <p className="text-sm font-medium text-slate-900">
-                    {lesson.studentFirstName} {lesson.studentLastName}
+                <p className="flex items-center justify-between gap-2 text-sm font-medium text-slate-900">
+                    <span>{lesson.studentFirstName} {lesson.studentLastName}</span>
+                    <Link to={`/teacher/students/${lesson.studentId}`} className="text-xs font-semibold text-[#3249b0] hover:underline">תיק תלמיד</Link>
                 </p>
                 <p className="text-sm text-slate-700">{lesson.subjectName}</p>
                 <p className="text-sm text-slate-500">

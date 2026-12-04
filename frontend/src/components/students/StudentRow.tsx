@@ -1,3 +1,4 @@
+import { Link, useNavigate } from "react-router-dom";
 import { formatMoney } from "../../utils/money";
 import { useEffect, useRef, useState } from "react";
 import { apiFetch, readErrorMessage } from "../../utils/api";
@@ -23,6 +24,7 @@ type StudentRowProps = {
 export default function StudentRow({
     student, debt, onSaved, onError, onOpenCredentials, onToggleActive,
 }: StudentRowProps) {
+    const navigate = useNavigate();
     const [isEditing, setIsEditing] = useState(false);
     const [firstName, setFirstName] = useState(student.firstName);
     const [lastName, setLastName] = useState(student.lastName);
@@ -110,9 +112,9 @@ export default function StudentRow({
             {/* student + notes */}
             <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-[15px] font-extrabold text-slate-900">
+                    <Link to={`/teacher/students/${student.id}`} className="text-[15px] font-extrabold text-slate-900 hover:text-[#3249b0] hover:underline">
                         {student.firstName} {student.lastName}
-                    </span>
+                    </Link>
                     {student.educationLevel && (
                         <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
                             {student.educationLevel}
@@ -161,6 +163,7 @@ export default function StudentRow({
                 <button onClick={startEdit} className={rowButtonClass}>עריכה</button>
                 <RowMenu
                     items={[
+                        { label: "תיק תלמיד", onClick: () => navigate(`/teacher/students/${student.id}`) },
                         { label: "פרטי התחברות", onClick: () => onOpenCredentials(student) },
                         { label: student.active ? "השבתה" : "הפעלה מחדש", onClick: () => onToggleActive(student) },
                     ]}

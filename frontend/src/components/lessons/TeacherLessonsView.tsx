@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import ListPager from "../ListPager";
+import { SubjectIcon } from "../SubjectChip";
 import { usePagination } from "../../hooks/usePagination";
 import { hasLessonStarted, lessonMonthKey } from "../../types/lesson";
 import type { Lesson } from "../../types/lesson";
@@ -193,9 +194,15 @@ export default function TeacherLessonsView({ lessons, canCancel, onComplete, onC
                                 </span>
                                 <div className="min-w-32 flex-1">
                                     <p className={`text-[15px] font-semibold ${kind === "canceled" ? "text-slate-400 line-through" : "text-slate-900"}`}>
-                                        {lesson.studentFirstName} {lesson.studentLastName}
+                                        {lesson.studentId !== undefined ? (
+                                            <Link to={`/teacher/students/${lesson.studentId}`} className="hover:text-[#3249b0] hover:underline">
+                                                {lesson.studentFirstName} {lesson.studentLastName}
+                                            </Link>
+                                        ) : (
+                                            <>{lesson.studentFirstName} {lesson.studentLastName}</>
+                                        )}
                                     </p>
-                                    <p className="text-xs text-slate-500">{lesson.subjectName}</p>
+                                    <p className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-500"><SubjectIcon name={lesson.subjectName} className="h-3.5 w-3.5 text-slate-400" />{lesson.subjectName}</p>
                                 </div>
                                 <span className="w-16 text-sm text-slate-500">{formatMoney(lesson.priceAtBooking)}</span>
 
