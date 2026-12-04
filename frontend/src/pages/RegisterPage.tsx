@@ -92,7 +92,7 @@ function RegisterPage() {
                 <div className="mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                     <div className="hidden grid-cols-[1.2fr_1.4fr_auto] gap-6 border-b border-slate-100 bg-slate-50 px-5 py-3 text-xs font-semibold text-slate-500 md:grid">
                         <span>תלמיד והערות</span>
-                        <span className="text-end">מצב חשבון ויצירת קשר</span>
+                        <span>מצב חשבון ויצירת קשר</span>
                         <span className="w-[8.5rem] text-end">פעולות</span>
                     </div>
                     <div className="divide-y divide-slate-100">
