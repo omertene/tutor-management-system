@@ -6,7 +6,7 @@ import type { TeacherLesson, TeacherStudent } from "../types/schedule";
 import {
     days,
     DEFAULT_HOUR_START, DEFAULT_HOUR_END,
-    getStartOfWeek,
+    getStartOfWeek, toDateString,
 } from "../utils/time";
 
 /* Everything the teacher's schedule page loads and mutates. The page itself is
@@ -75,6 +75,13 @@ export function useTeacherSchedule() {
         for (let hour = hourStart; hour < hourEnd; hour++) result.push(hour);
         return result;
     }, [hourStart, hourEnd]);
+
+    /* Jumps back to the week that contains today */
+    function goToCurrentWeek() {
+        setWeekStart(getStartOfWeek(new Date()));
+    }
+
+    const isCurrentWeek = toDateString(weekStart) === toDateString(getStartOfWeek(new Date()));
 
     /* Moves the visible week back by 7 days */
     function goToPreviousWeek() {
@@ -222,7 +229,7 @@ export function useTeacherSchedule() {
     return {
         weekDates, hours,
         hourStart, hourEnd, setHourStart, setHourEnd,
-        goToPreviousWeek, goToNextWeek,
+        goToPreviousWeek, goToNextWeek, goToCurrentWeek, isCurrentWeek,
         scheduleRules, setScheduleRules, scheduleOverrides, lessons, students, subjects,
         now,
         errorMessage,
