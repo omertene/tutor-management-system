@@ -104,14 +104,13 @@ export default function TeacherPaymentsView({ payments, students, debts, onCreat
     /* ---- one list at a time: debts or payment history ---- */
     const [tab, setTab] = useState<Tab>("debts");
     const [search, setSearch] = useState("");
-    const [onlyWithDebt, setOnlyWithDebt] = useState(true);
     const [methodFilter, setMethodFilter] = useState("ALL");
     const [monthFilter, setMonthFilter] = useState("ALL");
     const phoneByStudent = new Map(students.map((s) => [s.id, s.phone]));
     const query = search.trim().toLowerCase();
 
     const balanceRows = debts
-        .filter((d) => !onlyWithDebt || d.debt > 0)
+        .filter((d) => d.debt > 0)
         .filter((d) => !query || `${d.studentFirstName} ${d.studentLastName}`.toLowerCase().includes(query))
         .sort((a, b) => b.debt - a.debt);
 
@@ -206,12 +205,6 @@ export default function TeacherPaymentsView({ payments, students, debts, onCreat
                                 היסטוריית תשלומים<span className={`ms-1.5 ${tab === "history" ? "text-white/70" : "text-slate-400"}`}>{payments.length}</span>
                             </button>
                         </div>
-                        {tab === "debts" && (
-                            <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-600">
-                                <input type="checkbox" checked={onlyWithDebt} onChange={(e) => setOnlyWithDebt(e.target.checked)} />
-                                רק עם חוב
-                            </label>
-                        )}
                     </div>
                 </div>
 
@@ -223,7 +216,7 @@ export default function TeacherPaymentsView({ payments, students, debts, onCreat
                         <div className="divide-y divide-slate-100">
                             {balanceRows.length === 0 && (
                                 <p className="px-4 py-10 text-center text-sm text-slate-500">
-                                    {onlyWithDebt && !query ? "אין חובות פתוחים." : "לא נמצאו תלמידים."}
+                                    {query ? "לא נמצאו תלמידים." : "אין חובות פתוחים."}
                                 </p>
                             )}
                             {balanceRows.map((d) => {
