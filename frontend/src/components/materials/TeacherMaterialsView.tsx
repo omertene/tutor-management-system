@@ -2,7 +2,7 @@ import { useState } from "react";
 import ListPager from "../ListPager";
 import StudentPicker from "../StudentPicker";
 import AddMaterialForm from "./AddMaterialForm";
-import MaterialRow from "./MaterialRow";
+import MaterialRow, { materialGridClass } from "./MaterialRow";
 import { usePagination } from "../../hooks/usePagination";
 import { formatDateAndTime } from "../../utils/time";
 import type { Material, MaterialType } from "../../types/material";
@@ -138,16 +138,21 @@ export default function TeacherMaterialsView({
                 </div>
             </section>
 
-            <div className="mt-4 flex flex-col gap-2.5">
-                {visibleItems.length === 0 && (
-                    <p className="rounded-xl border border-slate-200 bg-white px-4 py-10 text-center text-sm text-slate-500">
-                        {materials.length === 0 ? "אין חומרי לימוד עדיין." : "לא נמצאו חומרים התואמים לחיפוש."}
-                    </p>
-                )}
-                {visibleItems.map((material) => (
-                    <MaterialRow key={material.id} material={material} onDownload={onDownload} onDelete={onDelete} />
-                ))}
-            </div>
+            <section className="mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <div className={`hidden gap-x-4 border-b border-slate-100 bg-slate-50 px-5 py-2.5 text-xs font-semibold text-slate-500 md:grid ${materialGridClass}`}>
+                    <span>חומר</span><span>תלמיד</span><span>שיעור</span><span>הועלה</span><span className="w-[8.5rem] text-end">פעולות</span>
+                </div>
+                <div className="divide-y divide-slate-100">
+                    {visibleItems.length === 0 && (
+                        <p className="px-4 py-10 text-center text-sm text-slate-500">
+                            {materials.length === 0 ? "אין חומרי לימוד עדיין." : "לא נמצאו חומרים התואמים לחיפוש."}
+                        </p>
+                    )}
+                    {visibleItems.map((material) => (
+                        <MaterialRow key={material.id} material={material} onDownload={onDownload} onDelete={onDelete} />
+                    ))}
+                </div>
+            </section>
 
             {filtered.length > MATERIALS_PER_PAGE && (
                 <ListPager page={page} totalPages={totalPages} totalItems={filtered.length} perPage={MATERIALS_PER_PAGE} onChange={setPage} />
