@@ -3,7 +3,6 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import NavBar from "../components/NavBar";
 import AddStudentModal from "../components/AddStudentModal";
-import AddLessonModal from "../components/dashboard/AddLessonModal";
 import UpcomingLessonsPanel from "../components/dashboard/UpcomingLessonsPanel";
 import OutstandingDebtPanel from "../components/dashboard/OutstandingDebtPanel";
 import NeedsCompletionPanel from "../components/dashboard/NeedsCompletionPanel";
@@ -36,7 +35,6 @@ function TeacherDashboard() {
     } = useDashboard();
 
     const [showAddStudentModal, setShowAddStudentModal] = useState(false);
-    const [showAddLessonModal, setShowAddLessonModal] = useState(false);
 
     const primaryButtonClass = "rounded-xl bg-[#1e2a66] px-4 py-2 text-sm font-semibold text-white hover:bg-[#18214f] transition-colors";
     const secondaryButtonClass = "rounded-xl border border-[#c7cdea] bg-white px-4 py-2 text-sm font-semibold text-[#1e2a66] hover:bg-slate-50 transition-colors";
@@ -63,7 +61,7 @@ function TeacherDashboard() {
                         <p className="text-sm text-slate-500">{todayLabel}</p>
                     </div>
                     <div className="flex flex-wrap gap-2">
-                        <button onClick={() => setShowAddLessonModal(true)} className={primaryButtonClass}>+ שיעור</button>
+                        <Link to="/teacher/schedule-rules" className={primaryButtonClass}>+ שיעור</Link>
                         <button onClick={() => setShowAddStudentModal(true)} className={secondaryButtonClass}>+ תלמיד</button>
                         <Link to="/teacher/payments" className={secondaryButtonClass}>&#8362; רישום תשלום</Link>
                     </div>
@@ -107,14 +105,6 @@ function TeacherDashboard() {
 
             {showAddStudentModal && (
                 <AddStudentModal onClose={() => setShowAddStudentModal(false)} onCreated={refresh} />
-            )}
-
-            {showAddLessonModal && (
-                <AddLessonModal
-                    students={students}
-                    onClose={() => setShowAddLessonModal(false)}
-                    onCreated={refresh}
-                />
             )}
         </div>
     );
