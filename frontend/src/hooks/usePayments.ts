@@ -102,14 +102,10 @@ export function usePayments(role: string) {
         return null;
     }
 
-    /* Confirms with the teacher, then cancels a payment and refreshes debts */
+    /* Cancels a payment and refreshes debts. The teacher's screen asks for confirmation first,
+       since this raises the student's debt and lowers what was received */
     async function cancelPayment(payment: Payment) {
         setErrorMessage("");
-
-        const confirmed = window.confirm(
-            `לבטל תשלום של ₪${payment.amount} מאת ${payment.studentFirstName} ${payment.studentLastName}? הביטול יגדיל את החוב שלו.`
-        );
-        if (!confirmed) return;
 
         const response = await apiFetch(`/teacher/payments/${payment.id}`, { method: "DELETE" });
 
