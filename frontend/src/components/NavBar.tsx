@@ -1,5 +1,5 @@
-import { useEffect } from "react";
-import { NavLink } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { NavLink, useLocation } from "react-router-dom";
 import LogoutButton from "./LogoutButton";
 import { CONTACT_PHONE, whatsappDigits } from "../utils/contact";
 
@@ -13,7 +13,7 @@ const tabIcons: Record<string, string> = {
 
 type NavBarProps = {
     homePath: string;
-    links: { label: string; to: string }[];
+    links: { label: string; to: string; more?: boolean }[];
 };
 
 /* Shared top nav for every page after login. homePath/links are passed in per
@@ -22,6 +22,30 @@ function NavBar({ homePath, links }: NavBarProps) {
     /* Students get a "help" link that opens WhatsApp with the teacher (only if a phone is configured) */
     const showHelp = homePath === "/student" && CONTACT_PHONE;
     const showTabBar = homePath === "/student";
+
+    /* Links marked "more" live in an "עוד" dropdown on wide screens (inline on phones) */
+    const mainLinks = links.filter((link) => !link.more);
+    const moreLinks = links.filter((link) => link.more);
+    const [moreOpen, setMoreOpen] = useState(false);
+    const { pathname } = useLocation();
+    const moreActive = moreLinks.some((link) => pathname.startsWith(link.to));
+
+    useEffect(() => {
+        setMoreOpen(false);
+    }, [pathname]);
+
+    /* Closes the dropdown on any click outside it */
+    useEffect(() => {
+        if (!moreOpen) return;
+        const close = () => setMoreOpen(false);
+        document.addEventListener("click", close);
+        return () => document.removeEventListener("click", close);
+    }, [moreOpen]);
+
+    const navLinkClass = ({ isActive }: { isActive: boolean }) =>
+        `flex h-16 shrink-0 items-center border-b-[3px] px-3.5 text-[15px] font-semibold transition-colors ${
+            isActive ? "border-[#fbbf24] text-[#1e2a66]" : "border-transparent text-slate-600 hover:text-[#1e2a66]"
+        }`;
 
     /* Reserve room at the bottom of the page for the fixed phone tab bar */
     useEffect(() => {
@@ -44,23 +68,48 @@ function NavBar({ homePath, links }: NavBarProps) {
                     omerlessons
                 </NavLink>
 
-                <nav className={`${showTabBar ? "hidden md:flex" : "flex overflow-x-auto"} flex-1 items-center gap-1`}>
-                    {links.map((link) => (
-                        <NavLink
-                            key={link.to}
-                            to={link.to}
-                            end={link.to === homePath}
-                            className={({ isActive }) =>
-                                `flex h-16 items-center border-b-[3px] px-3.5 text-[15px] font-semibold transition-colors ${
-                                    isActive
-                                        ? "border-[#fbbf24] text-[#1e2a66]"
-                                        : "border-transparent text-slate-600 hover:text-[#1e2a66]"
-                                }`
-                            }
-                        >
+                <nav className={`${showTabBar ? "hidden md:flex" : "flex overflow-x-auto md:overflow-visible"} flex-1 items-center gap-1`}>
+                    {mainLinks.map((link) => (
+                        <NavLink key={link.to} to={link.to} end={link.to === homePath} className={navLinkClass}>
                             {link.label}
                         </NavLink>
                     ))}
+                    {moreLinks.map((link) => (
+                        <NavLink key={link.to} to={link.to} className={`${navLinkClass} md:hidden`}>
+                            {link.label}
+                        </NavLink>
+                    ))}
+                    {moreLinks.length > 0 && (
+                        <div className="relative hidden md:block">
+                            <button
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    setMoreOpen(!moreOpen);
+                                }}
+                                aria-expanded={moreOpen}
+                                className={`flex h-16 items-center gap-1 border-b-[3px] px-3.5 text-[15px] font-semibold transition-colors ${
+                                    moreActive ? "border-[#fbbf24] text-[#1e2a66]" : "border-transparent text-slate-600 hover:text-[#1e2a66]"
+                                }`}
+                            >
+                                עוד <span aria-hidden="true" className="text-xs">&#9662;</span>
+                            </button>
+                            {moreOpen && (
+                                <div className="absolute end-0 top-full z-40 min-w-[150px] rounded-xl border border-slate-200 bg-white py-1 shadow-lg">
+                                    {moreLinks.map((link) => (
+                                        <NavLink
+                                            key={link.to}
+                                            to={link.to}
+                                            className={({ isActive }) =>
+                                                `block px-4 py-2 text-sm font-medium ${isActive ? "bg-slate-50 text-[#1e2a66]" : "text-slate-700 hover:bg-slate-50"}`
+                                            }
+                                        >
+                                            {link.label}
+                                        </NavLink>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    )}
                 </nav>
 
                 <div className="flex items-center gap-1">
