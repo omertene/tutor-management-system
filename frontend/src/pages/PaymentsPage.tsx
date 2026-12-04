@@ -15,7 +15,7 @@ function PaymentsPage() {
     const isTeacher = role === "TEACHER";
 
     const {
-        payments, students, allDebts, ownDebt,
+        payments, students, allDebts, ownDebt, earnedThisMonth,
         errorMessage, setErrorMessage,
         createPayment, updatePayment, cancelPayment,
     } = usePayments(role);
@@ -25,8 +25,6 @@ function PaymentsPage() {
             <NavBar homePath={isTeacher ? "/teacher" : "/student"} links={isTeacher ? teacherLinks : studentLinks} />
 
             <main className="max-w-6xl mx-auto px-4 py-8">
-                {isTeacher && <h1 className="text-3xl font-extrabold text-slate-900">תשלומים</h1>}
-
                 {errorMessage && <p className="text-sm text-red-600 mt-3">{errorMessage}</p>}
 
                 {!isTeacher && <StudentPaymentsView payments={payments} ownDebt={ownDebt} />}
@@ -36,6 +34,7 @@ function PaymentsPage() {
                         payments={payments}
                         students={students}
                         debts={allDebts}
+                        earnedThisMonth={earnedThisMonth}
                         onCreate={createPayment}
                         onUpdate={updatePayment}
                         onCancel={cancelPayment}
