@@ -143,7 +143,7 @@ export default function StudentFilePage() {
                                 <p className="text-sm font-semibold text-slate-500">השיעור הבא</p>
                                 {nextLesson ? (
                                     <>
-                                        <p className="mt-1 text-2xl font-extrabold text-slate-900">{relativeDayLabel(nextLesson.date) ?? shortLessonDate(nextLesson.date)}</p>
+                                        <p className="mt-1 text-2xl font-extrabold text-slate-900">{relativeDayLabel(nextLesson.date, 3) ?? shortLessonDate(nextLesson.date)}</p>
                                         <p className="mt-0.5 text-xs text-slate-500">{shortLessonDate(nextLesson.date)} · <span dir="ltr" className="inline-block">{formatTimeOfDay(nextLesson.startTime)}</span></p>
                                     </>
                                 ) : (
