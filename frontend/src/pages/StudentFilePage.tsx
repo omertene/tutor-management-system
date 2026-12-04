@@ -105,7 +105,6 @@ export default function StudentFilePage() {
 
                             <div className="flex flex-wrap gap-2">
                                 <Link to={`/teacher/register?edit=${student.id}`} className={actionButton}>עריכת פרטים</Link>
-                                <Link to="/teacher/schedule-rules" className={actionButton}>לוח זמנים</Link>
                                 <Link to={`/teacher/materials?addStudent=${student.id}`} className={actionButton}>הוספת חומר</Link>
                                 <Link
                                     to={`/teacher/payments?student=${student.id}`}
