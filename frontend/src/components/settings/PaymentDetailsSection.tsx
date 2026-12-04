@@ -13,6 +13,9 @@ export default function PaymentDetailsSection() {
     const [details, setDetails] = useState<PaymentDetails>(emptyDetails);
     const [errorMessage, setErrorMessage] = useState("");
     const [savedMessage, setSavedMessage] = useState("");
+    /* the card shows the saved details; the inputs only appear after pressing edit */
+    const [editing, setEditing] = useState(false);
+    const [saved, setSaved] = useState<PaymentDetails>(emptyDetails);
 
     /* Loads the saved details once on mount (null fields become empty inputs) */
     useEffect(() => {
@@ -23,11 +26,13 @@ export default function PaymentDetailsSection() {
                 return;
             }
             const loaded = (await response.json()) as PaymentDetails;
-            setDetails({
+            const clean: PaymentDetails = {
                 payeeName: loaded.payeeName ?? "", bankName: loaded.bankName ?? "",
                 bankBranch: loaded.bankBranch ?? "", bankAccount: loaded.bankAccount ?? "",
                 bitPhone: loaded.bitPhone ?? "", payboxPhone: loaded.payboxPhone ?? "",
-            });
+            };
+            setDetails(clean);
+            setSaved(clean);
         }
         load();
     }, []);
@@ -58,7 +63,34 @@ export default function PaymentDetailsSection() {
             setErrorMessage(await readErrorMessage(response, "שמירת פרטי התשלום נכשלה"));
             return;
         }
+        setSaved(details);
+        setEditing(false);
         setSavedMessage("הפרטים נשמרו");
+    }
+
+    function startEditing() {
+        setSavedMessage("");
+        setErrorMessage("");
+        setDetails(saved);
+        setEditing(true);
+    }
+
+    function cancelEditing() {
+        setErrorMessage("");
+        setDetails(saved);
+        setEditing(false);
+    }
+
+    /* one read-only row of the saved details; empty values read "not set" */
+    function viewRow(label: string, value: string | null | undefined, ltr = false) {
+        return (
+            <div className="rounded-xl bg-slate-50 px-4 py-3">
+                <p className="text-xs font-semibold text-slate-500">{label}</p>
+                {value
+                    ? <p dir={ltr ? "ltr" : undefined} className="mt-0.5 text-start text-sm font-semibold text-slate-900">{value}</p>
+                    : <p className="mt-0.5 text-sm text-slate-400">לא הוגדר</p>}
+            </div>
+        );
     }
 
     /* numbers (phones, branch, account) are always typed left to right, but sit on the start side */
@@ -92,42 +124,71 @@ export default function PaymentDetailsSection() {
 
             {errorMessage && <p className="mt-3 text-sm text-red-600">{errorMessage}</p>}
 
-            <div className="mt-5 space-y-4">
-                {field("שם המוטב", "payeeName")}
+            {!editing ? (
+                <>
+                    <div className="mt-5 space-y-3">
+                        {viewRow("שם המוטב", saved.payeeName)}
+                        <div className="grid gap-3 sm:grid-cols-2">
+                            {viewRow("מספר ביט", saved.bitPhone, true)}
+                            {viewRow("מספר פייבוקס", saved.payboxPhone, true)}
+                        </div>
+                        {viewRow("שם הבנק", saved.bankName)}
+                        <div className="grid gap-3 sm:grid-cols-2">
+                            {viewRow("מספר סניף", saved.bankBranch, true)}
+                            {viewRow("מספר חשבון", saved.bankAccount, true)}
+                        </div>
+                    </div>
 
-                <div className="grid gap-4 sm:grid-cols-2">
-                    {field("מספר ביט", "bitPhone", true)}
-                    {field("מספר פייבוקס", "payboxPhone", true, canCopyBit ? (
+                    <div className="mt-5 flex items-center justify-end gap-3 border-t border-slate-100 pt-4">
+                        {savedMessage && (
+                            <span className="rounded-full bg-emerald-50 px-3 py-1 text-sm font-semibold text-emerald-700">&#10003; {savedMessage}</span>
+                        )}
+                        <button onClick={startEditing} className={primaryButtonClass}>עריכה</button>
+                    </div>
+                </>
+            ) : (
+                <>
+                    <div className="mt-5 space-y-4">
+                        {field("שם המוטב", "payeeName")}
+
+                        <div className="grid gap-4 sm:grid-cols-2">
+                            {field("מספר ביט", "bitPhone", true)}
+                            {field("מספר פייבוקס", "payboxPhone", true, canCopyBit ? (
+                                <button
+                                    type="button"
+                                    onClick={() => setField("payboxPhone", details.bitPhone ?? "")}
+                                    className="text-xs font-semibold text-[#3249b0] hover:underline"
+                                >
+                                    זהה לביט
+                                </button>
+                            ) : undefined)}
+                        </div>
+
+                        {field("שם הבנק (למשל בנק הפועלים (12))", "bankName")}
+
+                        <div className="grid gap-4 sm:grid-cols-2">
+                            {field("מספר סניף", "bankBranch", true)}
+                            {field("מספר חשבון", "bankAccount", true)}
+                        </div>
+                    </div>
+
+                    <div className="mt-5 flex items-center justify-end gap-3 border-t border-slate-100 pt-4">
                         <button
-                            type="button"
-                            onClick={() => setField("payboxPhone", details.bitPhone ?? "")}
-                            className="text-xs font-semibold text-[#3249b0] hover:underline"
+                            onClick={cancelEditing}
+                            className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
                         >
-                            זהה לביט
+                            ביטול
                         </button>
-                    ) : undefined)}
-                </div>
-
-                {field("שם הבנק (למשל בנק הפועלים (12))", "bankName")}
-
-                <div className="grid gap-4 sm:grid-cols-2">
-                    {field("מספר סניף", "bankBranch", true)}
-                    {field("מספר חשבון", "bankAccount", true)}
-                </div>
-            </div>
-
-            <div className="mt-5 flex items-center justify-end gap-3 border-t border-slate-100 pt-4">
-                {savedMessage && (
-                    <span className="rounded-full bg-emerald-50 px-3 py-1 text-sm font-semibold text-emerald-700">&#10003; {savedMessage}</span>
-                )}
-                <button onClick={handleSave} className={`${primaryButtonClass} flex items-center gap-2`}>
-                    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
-                        <path d="M17 21v-8H7v8M7 3v5h8" />
-                    </svg>
-                    שמירה
-                </button>
-            </div>
+                        <button onClick={handleSave} className={`${primaryButtonClass} flex items-center gap-2`}>
+                            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+                                <path d="M17 21v-8H7v8M7 3v5h8" />
+                            </svg>
+                            שמירה
+                        </button>
+                    </div>
+                </>
+            )}
         </section>
     );
 }

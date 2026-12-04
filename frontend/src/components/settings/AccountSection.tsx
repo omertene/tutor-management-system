@@ -48,6 +48,7 @@ export default function AccountSection() {
 
             setSuccessMessage("אימייל ההתחברות עודכן. בכניסה הבאה יש להתחבר עם האימייל החדש.");
             setCurrentEmail(email.trim());
+            setShowForm(false);
             setEmail("");
         } catch {
             setErrorMessage("אין חיבור לשרת. נסו שוב.");
@@ -77,6 +78,7 @@ export default function AccountSection() {
             }
 
             setSuccessMessage("הסיסמה עודכנה. בכניסה הבאה יש להתחבר עם הסיסמה החדשה.");
+            setShowForm(false);
             setNewPassword("");
         } catch {
             setErrorMessage("אין חיבור לשרת. נסו שוב.");
@@ -100,6 +102,8 @@ export default function AccountSection() {
                     {showForm ? "סגירה" : "שינוי אימייל או סיסמה"}
                 </button>
             </div>
+
+            {successMessage && <p className="mt-4 rounded-xl bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-700">&#10003; {successMessage}</p>}
 
             {showForm && (
                 <div className="mt-4 space-y-5">
@@ -145,7 +149,6 @@ export default function AccountSection() {
                     </div>
 
                     {errorMessage && <p className="text-sm text-red-600">{errorMessage}</p>}
-                    {successMessage && <p className="rounded-xl bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-700">&#10003; {successMessage}</p>}
                 </div>
             )}
         </section>
