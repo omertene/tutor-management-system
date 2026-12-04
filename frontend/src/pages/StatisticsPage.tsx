@@ -103,7 +103,7 @@ function StatisticsPage() {
 
                 {isEmpty && (
                     <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#c7cdea] bg-[#eef1f8] px-5 py-3">
-                        <p className="text-sm font-semibold text-[#27377d]">אין שיעורים שהושלמו בטווח הזה.</p>
+                        <p className="text-sm font-semibold text-[#27377d]">אין נתונים בטווח הזה.</p>
                         {preset === "month" && (
                             <button onClick={() => setPreset("lastMonth")} className="rounded-full bg-[#1e2a66] px-4 py-1.5 text-sm font-semibold text-white hover:bg-[#18214f]">
                                 הצגת נתוני חודש קודם
@@ -117,12 +117,11 @@ function StatisticsPage() {
                         {/* the four KPI cards */}
                         <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3">
                             <div className={cardClass}>
-                                <p className="text-sm font-semibold text-slate-500">שווי שיעורים</p>
+                                <p className="text-sm font-semibold text-slate-500">חיובים</p>
                                 <p className="mt-1 text-3xl font-extrabold text-slate-900">{formatMoney(statistics.totalRevenue)}</p>
                                 <div className="mt-1.5 flex flex-wrap items-center gap-2">
                                     {revenueChange !== null && <TrendBadge text={`${revenueChange > 0 ? "+" : ""}${revenueChange}% ${compareLabel}`} direction={directionOf(revenueChange)} />}
                                 </div>
-                                <p className="mt-1 text-xs text-slate-500">שיעורים שהושלמו בטווח הזה</p>
                             </div>
 
                             <div className={cardClass}>
@@ -132,7 +131,7 @@ function StatisticsPage() {
                                     {receivedChange !== null && <TrendBadge text={`${receivedChange > 0 ? "+" : ""}${receivedChange}% ${compareLabel}`} direction={directionOf(receivedChange)} />}
                                 </div>
                                 <p className="mt-1 text-xs text-slate-500">
-                                    {collectedPct !== null ? `${collectedPct}% משווי השיעורים` : "סכומים ששולמו בפועל"}
+                                    {collectedPct !== null ? `${collectedPct}% מהחיובים` : ""}
                                 </p>
                             </div>
 
@@ -149,12 +148,12 @@ function StatisticsPage() {
 
                         </div>
 
-                        <div className="mt-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-[1.8fr_1fr]">
+                        <div className="mt-4 grid grid-cols-1 items-stretch gap-4 lg:grid-cols-[1.8fr_1fr]">
                             <MonthlyChartCard monthlyTrend={statistics.monthlyTrend} subjectFilterActive={subjectId !== ""} />
                             <SubjectBreakdownCard subjectBreakdown={statistics.subjectBreakdown} />
                         </div>
 
-                        <div className="mt-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-[1.8fr_1fr]">
+                        <div className="mt-4 grid grid-cols-1 items-stretch gap-4 lg:grid-cols-[1.8fr_1fr]">
                             <TopStudentsCard topStudents={statistics.topStudents} totalRevenue={Number(statistics.totalRevenue)} />
                             <PaymentMethodsCard paymentMethods={statistics.paymentMethods} />
                         </div>

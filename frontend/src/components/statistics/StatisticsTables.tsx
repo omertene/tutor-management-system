@@ -6,7 +6,7 @@ import type { MethodAmount, StudentPerformance } from "../../types/statistics";
 /* The two lower cards on the statistics page: top students (with their share of income) and how the
    money arrived (by payment method). */
 
-const cardClass = "rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden";
+const cardClass = "h-full rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden";
 const thClass = "px-5 py-2.5 text-xs font-semibold text-slate-500";
 
 export function TopStudentsCard({ topStudents, totalRevenue }: { topStudents: StudentPerformance[]; totalRevenue: number }) {
@@ -24,7 +24,7 @@ export function TopStudentsCard({ topStudents, totalRevenue }: { topStudents: St
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                     {topStudents.length === 0 && (
-                        <tr><td colSpan={4} className="px-5 py-8 text-center text-slate-500">אין שיעורים שהושלמו בטווח הזה.</td></tr>
+                        <tr><td colSpan={4} className="px-5 py-8 text-center text-slate-500">אין נתונים בטווח הזה.</td></tr>
                     )}
                     {topStudents.slice(0, 5).map((row) => {
                         const share = totalRevenue > 0 ? Math.round((Number(row.totalBilled) / totalRevenue) * 100) : 0;
@@ -71,7 +71,7 @@ export function PaymentMethodsCard({ paymentMethods }: { paymentMethods: MethodA
                                     </span>
                                 </div>
                                 <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100">
-                                    <div className="h-full rounded-full bg-[#1e2a66]" style={{ width: `${pct}%` }} />
+                                    <div className="h-full rounded-full bg-[#fbbf24]" style={{ width: `${pct}%` }} />
                                 </div>
                             </div>
                         );

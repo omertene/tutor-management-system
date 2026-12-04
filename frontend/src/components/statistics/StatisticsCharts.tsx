@@ -7,10 +7,10 @@ import type { MonthlyTrend, SubjectPerformance } from "../../types/statistics";
 /* The two visual cards on the statistics page: the 12-month bar chart and the per-subject split
    (a distribution bar with the numbers underneath). */
 
-const COLORS = { billed: "#1e2a66", received: "#7ec8d8", axis: "#64748b" };
+const COLORS = { billed: "#1e2a66", received: "#fbbf24", axis: "#64748b" };
 
 /* one color per subject, used by both the bar segment and the dot in its row */
-const SUBJECT_COLORS = ["#1e2a66", "#7ec8d8", "#f5b895", "#a5b4fc", "#86efac", "#94a3b8"];
+const SUBJECT_COLORS = ["#1e2a66", "#fbbf24", "#f5b895", "#a5b4fc", "#86efac", "#94a3b8"];
 
 const cardClass = "rounded-2xl border border-slate-200 bg-white shadow-sm";
 
@@ -28,8 +28,8 @@ function TrendTooltip({ active, payload }: { active?: boolean; payload?: Tooltip
     return (
         <div dir="rtl" className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm shadow-md">
             <p className="mb-1 font-bold text-slate-900">{row.label}</p>
-            <p style={{ color: COLORS.billed }} className="font-semibold">שווי שיעורים: {formatMoney(row.billed)}</p>
-            <p className="font-semibold text-cyan-700">תשלומים שהתקבלו: {formatMoney(row.received)}</p>
+            <p style={{ color: COLORS.billed }} className="font-semibold">חיובים: {formatMoney(row.billed)}</p>
+            <p className="font-semibold text-amber-700">תשלומים שהתקבלו: {formatMoney(row.received)}</p>
             <p className="mt-1 text-xs text-slate-500">{formatHours(row.hours)} שעות הוראה</p>
         </div>
     );
@@ -43,7 +43,10 @@ type MonthlyChartCardProps = {
 };
 
 export function MonthlyChartCard({ monthlyTrend, subjectFilterActive }: MonthlyChartCardProps) {
-    const data = monthlyTrend.map((row) => ({
+    /* months before the first activity are cut away, but at least the last 6 are always shown */
+    const firstActive = monthlyTrend.findIndex((row) => Number(row.revenue) > 0 || Number(row.incomeReceived) > 0 || row.hours > 0);
+    const startIndex = Math.max(0, Math.min(firstActive === -1 ? monthlyTrend.length : firstActive, monthlyTrend.length - 6));
+    const data = monthlyTrend.slice(startIndex).map((row) => ({
         label: monthLabel(row.year, row.month),
         billed: row.revenue,
         received: row.incomeReceived,
@@ -51,10 +54,10 @@ export function MonthlyChartCard({ monthlyTrend, subjectFilterActive }: MonthlyC
     }));
 
     return (
-        <section className={`${cardClass} p-5`}>
-            <h2 className="text-base font-extrabold text-slate-900">ביצועים חודשיים (12 החודשים האחרונים)</h2>
+        <section className={`${cardClass} h-full p-5`}>
+            <h2 className="text-base font-extrabold text-slate-900">ביצועים חודשיים</h2>
             {subjectFilterActive && (
-                <p className="mt-1 text-xs text-slate-400">שווי השיעורים מסונן לפי המקצוע שנבחר; התשלומים שהתקבלו מכסים תמיד את כל המקצועות.</p>
+                <p className="mt-1 text-xs text-slate-400">החיובים מסוננים לפי המקצוע שנבחר; התשלומים שהתקבלו מכסים תמיד את כל המקצועות.</p>
             )}
             <div dir="ltr" className="mt-3">
                 <ResponsiveContainer width="100%" height={280}>
@@ -64,7 +67,7 @@ export function MonthlyChartCard({ monthlyTrend, subjectFilterActive }: MonthlyC
                         <YAxis tick={{ fontSize: 11, fill: COLORS.axis }} />
                         <Tooltip content={<TrendTooltip />} cursor={{ fill: "#f1f5f9" }} />
                         <Legend wrapperStyle={{ fontSize: 12 }} />
-                        <Bar dataKey="billed" name="שווי שיעורים" fill={COLORS.billed} radius={[3, 3, 0, 0]} />
+                        <Bar dataKey="billed" name="חיובים" fill={COLORS.billed} radius={[3, 3, 0, 0]} />
                         <Bar dataKey="received" name="תשלומים שהתקבלו" fill={COLORS.received} radius={[3, 3, 0, 0]} />
                     </BarChart>
                 </ResponsiveContainer>
@@ -77,11 +80,11 @@ export function SubjectBreakdownCard({ subjectBreakdown }: { subjectBreakdown: S
     const total = subjectBreakdown.reduce((sum, row) => sum + Number(row.totalRevenue), 0);
 
     return (
-        <section className={`${cardClass} overflow-hidden`}>
+        <section className={`${cardClass} h-full overflow-hidden`}>
             <h2 className="px-5 py-4 text-base font-extrabold text-slate-900">פילוח לפי מקצוע</h2>
 
             {subjectBreakdown.length === 0 ? (
-                <p className="border-t border-slate-100 px-5 py-10 text-center text-sm text-slate-500">אין שיעורים שהושלמו בטווח הזה.</p>
+                <p className="border-t border-slate-100 px-5 py-10 text-center text-sm text-slate-500">אין נתונים בטווח הזה.</p>
             ) : (
                 <>
                     {/* the split of income between subjects */}
