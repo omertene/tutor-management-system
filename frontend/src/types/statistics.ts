@@ -1,3 +1,5 @@
+import type { PaymentMethod } from "./payment";
+
 /* The shapes GET /teacher/statistics/dashboard returns, mirroring
    DashboardStatisticsResponse on the backend */
 
@@ -24,6 +26,21 @@ export type StudentPerformance = {
     totalBilled: number;
 };
 
+/* The headline numbers of the comparison range (e.g. the previous month) */
+export type PeriodSummary = {
+    totalRevenue: number;
+    incomeReceived: number;
+    totalLessons: number;
+    totalHours: number;
+};
+
+/* Money received in the range through one payment method */
+export type MethodAmount = {
+    method: PaymentMethod;
+    total: number;
+    paymentCount: number;
+};
+
 export type DashboardStatistics = {
     totalRevenue: number;
     incomeReceived: number;
@@ -33,6 +50,10 @@ export type DashboardStatistics = {
     monthlyTrend: MonthlyTrend[];
     subjectBreakdown: SubjectPerformance[];
     topStudents: StudentPerformance[];
+    /* null when no comparison range was asked for ("all time") */
+    previousPeriod: PeriodSummary | null;
+    paymentMethods: MethodAmount[];
 };
 
-export type RangeType = "month" | "year" | "allTime";
+/* The quick ranges on the statistics page; "custom" is one chosen month */
+export type RangePreset = "month" | "lastMonth" | "quarter" | "year" | "all" | "custom";

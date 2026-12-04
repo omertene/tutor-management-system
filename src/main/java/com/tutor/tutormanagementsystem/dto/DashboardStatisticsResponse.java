@@ -18,6 +18,10 @@ public record DashboardStatisticsResponse(
         List<SubjectPerformance> subjectBreakdown,
 
         // bottom tables
-        List<StudentPerformance> topStudents
+        List<StudentPerformance> topStudents,
+        // the comparison range's headline numbers; null when no comparison range was asked for
+        PeriodSummary previousPeriod,
+        // money received in the range, split by payment method
+        List<MethodAmount> paymentMethods
 ) {
 }

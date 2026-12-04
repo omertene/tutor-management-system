@@ -5,6 +5,7 @@ import com.tutor.tutormanagementsystem.dto.LessonRequest;
 import com.tutor.tutormanagementsystem.dto.LessonResponse;
 import com.tutor.tutormanagementsystem.dto.StudentLessonRequest;
 import com.tutor.tutormanagementsystem.exception.InvalidLessonStateException;
+import com.tutor.tutormanagementsystem.exception.InvalidRequestDataException;
 import com.tutor.tutormanagementsystem.exception.LessonAccessDeniedException;
 import com.tutor.tutormanagementsystem.exception.LessonNotFoundException;
 import com.tutor.tutormanagementsystem.exception.SlotNotAvailableException;
@@ -54,7 +55,16 @@ public class LessonService {
     public LessonResponse createLessonForStudent(LessonRequest request) {
         Student student = studentService.getStudentEntity(request.studentId());
 
-        return createLesson(student, request.subjectId(), request.date(), request.startTime(), request.endTime());
+        return createLesson(student, request.subjectId(), request.date(), request.startTime(), request.endTime(), request.price(), true);
+    }
+
+    /* Teacher records a lesson that already took place outside her weekly hours: nothing to open
+       for booking anymore, so the availability check is skipped (overlap with another lesson is still refused) */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public LessonResponse createPastLessonForStudent(LessonRequest request) {
+        Student student = studentService.getStudentEntity(request.studentId());
+
+        return createLesson(student, request.subjectId(), request.date(), request.startTime(), request.endTime(), request.price(), false);
     }
 
     /* Student books a lesson for themselves with a minimum 2-hour advance notice check */
@@ -71,7 +81,7 @@ public class LessonService {
 
         LessonResponse response;
         try {
-            response = createLesson(student, request.subjectId(), request.date(), request.startTime(), request.endTime());
+            response = createLesson(student, request.subjectId(), request.date(), request.startTime(), request.endTime(), null, true);
         } catch (SlotNotAvailableException e) {
             /* Don't let a student learn that another student has a lesson booked here -
                "already booked" and "outside working hours" must look identical to them */
@@ -110,8 +120,19 @@ public class LessonService {
                 .divide(BigDecimal.valueOf(60), 2, java.math.RoundingMode.HALF_UP);
     }
 
+    /* The price the teacher typed in (never negative), or the calculated one when none was given */
+    private static BigDecimal resolvePrice(BigDecimal requestedPrice, BigDecimal hourlyRate, LocalTime startTime, LocalTime endTime) {
+        if (requestedPrice == null) {
+            return priceForDuration(hourlyRate, startTime, endTime);
+        }
+        if (requestedPrice.signum() < 0) {
+            throw new InvalidRequestDataException("המחיר לא יכול להיות שלילי");
+        }
+        return requestedPrice.setScale(2, java.math.RoundingMode.HALF_UP);
+    }
+
     /* Core booking logic: validates time, acquires pessimistic lock on date, and saves lesson */
-    private LessonResponse createLesson(Student student, Long subjectId, LocalDate date, LocalTime startTime, LocalTime endTime) {
+    private LessonResponse createLesson(Student student, Long subjectId, LocalDate date, LocalTime startTime, LocalTime endTime, BigDecimal price, boolean requireAvailability) {
 
         Subject subject = subjectService.getSubjectEntity(subjectId);
 
@@ -122,7 +143,7 @@ public class LessonService {
         lessonRepository.acquireDateLock(date.toEpochDay());
 
         /* Check if slot is open in tutor's weekly rules and overrides */
-        if (!availabilityService.isTimeAvailable(date, startTime, endTime)) {
+        if (requireAvailability && !availabilityService.isTimeAvailable(date, startTime, endTime)) {
             throw new SlotNotAvailableException("השעה הזו לא פנויה");
         }
 
@@ -143,7 +164,7 @@ public class LessonService {
                 .startTime(startTime)
                 .endTime(endTime)
                 .status(LessonStatus.SCHEDULED)
-                .priceAtBooking(priceForDuration(student.getHourlyRate(), startTime, endTime))
+                .priceAtBooking(resolvePrice(price, student.getHourlyRate(), startTime, endTime))
                 .build();
 
         lessonRepository.save(lesson);
@@ -190,7 +211,7 @@ public class LessonService {
         lesson.setDate(request.date());
         lesson.setStartTime(request.startTime());
         lesson.setEndTime(request.endTime());
-        lesson.setPriceAtBooking(priceForDuration(student.getHourlyRate(), request.startTime(), request.endTime()));
+        lesson.setPriceAtBooking(resolvePrice(request.price(), student.getHourlyRate(), request.startTime(), request.endTime()));
 
         lessonRepository.save(lesson);
 
@@ -251,6 +272,25 @@ public class LessonService {
         }
 
         lesson.setStatus(LessonStatus.COMPLETED);
+        lessonRepository.save(lesson);
+
+        return toResponse(lesson, true);
+    }
+
+    /* Sets a lesson's price by hand. Allowed on any lesson that was not canceled */
+    @Transactional
+    public LessonResponse updateLessonPrice(Long lessonId, BigDecimal price) {
+        Lesson lesson = lessonRepository.findById(lessonId)
+                .orElseThrow(() -> new LessonNotFoundException("השיעור לא נמצא"));
+
+        if (lesson.getStatus() == LessonStatus.CANCELLED) {
+            throw new InvalidLessonStateException("אי אפשר לשנות מחיר של שיעור שבוטל");
+        }
+        if (price == null) {
+            throw new InvalidRequestDataException("חסר מחיר");
+        }
+
+        lesson.setPriceAtBooking(resolvePrice(price, null, null, null));
         lessonRepository.save(lesson);
 
         return toResponse(lesson, true);

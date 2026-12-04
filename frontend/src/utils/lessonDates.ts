@@ -14,7 +14,7 @@ export function shortLessonDate(date: string): string {
 
 /* "היום" / "מחר" / "בעוד יומיים" / "בעוד N ימים" for a lesson within the next week, otherwise
    nothing (the date itself is already shown) */
-export function relativeDayLabel(date: string): string | null {
+export function relativeDayLabel(date: string, maxDays = 7): string | null {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const lessonDay = new Date(`${date}T00:00:00`);
@@ -22,6 +22,6 @@ export function relativeDayLabel(date: string): string | null {
     if (diff === 0) return "היום";
     if (diff === 1) return "מחר";
     if (diff === 2) return "בעוד יומיים";
-    if (diff >= 3 && diff <= 7) return `בעוד ${diff} ימים`;
+    if (diff >= 3 && diff <= maxDays) return `בעוד ${diff} ימים`;
     return null;
 }

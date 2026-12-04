@@ -97,17 +97,10 @@ export function useLessons(role: string) {
         return false;
     }
 
-    /* Cancels a lesson - confirms first if it was COMPLETED, since that reverses
-       real revenue/debt */
+    /* Cancels a lesson. A COMPLETED one reverses real revenue/debt, so the teacher's
+       screens ask for an explicit confirmation before calling this */
     async function cancelLesson(lesson: Lesson) {
         setErrorMessage("");
-
-        if (lesson.status === "COMPLETED") {
-            const confirmed = window.confirm(
-                "לבטל שיעור שכבר הושלם? הביטול יבטל את ההשפעה שלו על החוב וההכנסות."
-            );
-            if (!confirmed) return;
-        }
 
         const response = await apiFetch(`/lessons/${lesson.id}`, { method: "DELETE" });
 
@@ -135,10 +128,29 @@ export function useLessons(role: string) {
         setLessons((current) => current.map((l) => (l.id === lessonId ? completed : l)));
     }
 
+    /* Teacher sets one lesson's price by hand. Returns true when it was saved */
+    async function updateLessonPrice(lessonId: number, price: number): Promise<boolean> {
+        setErrorMessage("");
+
+        const response = await apiFetch(`/teacher/lessons/${lessonId}/price`, {
+            method: "PATCH",
+            body: JSON.stringify({ price }),
+        });
+
+        if (!response.ok) {
+            setErrorMessage(await readErrorMessage(response, "עדכון המחיר נכשל"));
+            return false;
+        }
+
+        const updated: Lesson = await response.json();
+        setLessons((current) => current.map((l) => (l.id === lessonId ? updated : l)));
+        return true;
+    }
+
     return {
         lessons, subjects, students,
         errorMessage, setErrorMessage,
         createLesson, createSubject,
-        canCancelLesson, cancelLesson, completeLesson,
+        canCancelLesson, cancelLesson, completeLesson, updateLessonPrice,
     };
 }

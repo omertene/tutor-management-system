@@ -6,7 +6,7 @@ import type { TeacherLesson, TeacherStudent } from "../types/schedule";
 import {
     days,
     DEFAULT_HOUR_START, DEFAULT_HOUR_END,
-    getStartOfWeek,
+    getStartOfWeek, toDateString,
 } from "../utils/time";
 
 /* Everything the teacher's schedule page loads and mutates. The page itself is
@@ -76,6 +76,13 @@ export function useTeacherSchedule() {
         return result;
     }, [hourStart, hourEnd]);
 
+    /* Jumps back to the week that contains today */
+    function goToCurrentWeek() {
+        setWeekStart(getStartOfWeek(new Date()));
+    }
+
+    const isCurrentWeek = toDateString(weekStart) === toDateString(getStartOfWeek(new Date()));
+
     /* Moves the visible week back by 7 days */
     function goToPreviousWeek() {
         setWeekStart((current) => {
@@ -98,7 +105,7 @@ export function useTeacherSchedule() {
        that also creates an ADD override, so overrides get refetched afterwards.
        Returns an error message for the modal, or null on success. */
     async function saveLesson(
-        body: { studentId: number; subjectId: number; date: string; startTime: string; endTime: string },
+        body: { studentId: number; subjectId: number; date: string; startTime: string; endTime: string; price?: number },
         editingLessonId: number | null,
         bookingOutsideHours: boolean,
     ): Promise<string | null> {
@@ -154,6 +161,25 @@ export function useTeacherSchedule() {
     }
 
     /* Saves the teacher's private notes on a lesson */
+    /* Sets one lesson's price by hand; returns the updated lesson, or null when it failed */
+    async function updateLessonPrice(lessonId: number, price: number): Promise<TeacherLesson | null> {
+        setErrorMessage("");
+
+        const response = await apiFetch(`/teacher/lessons/${lessonId}/price`, {
+            method: "PATCH",
+            body: JSON.stringify({ price }),
+        });
+
+        if (!response.ok) {
+            setErrorMessage(await readErrorMessage(response, "עדכון המחיר נכשל"));
+            return null;
+        }
+
+        const updated: TeacherLesson = await response.json();
+        setLessons((current) => current.map((lesson) => (lesson.id === updated.id ? updated : lesson)));
+        return updated;
+    }
+
     async function saveNotes(lessonId: number, notes: string): Promise<TeacherLesson | null> {
         setErrorMessage("");
 
@@ -222,11 +248,11 @@ export function useTeacherSchedule() {
     return {
         weekDates, hours,
         hourStart, hourEnd, setHourStart, setHourEnd,
-        goToPreviousWeek, goToNextWeek,
+        goToPreviousWeek, goToNextWeek, goToCurrentWeek, isCurrentWeek,
         scheduleRules, setScheduleRules, scheduleOverrides, lessons, students, subjects,
         now,
         errorMessage,
-        saveLesson, saveOverride, saveNotes,
+        saveLesson, saveOverride, saveNotes, updateLessonPrice,
         completeLesson, cancelLesson, deleteOverride,
     };
 }

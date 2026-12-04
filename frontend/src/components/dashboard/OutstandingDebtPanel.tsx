@@ -1,14 +1,21 @@
 import { formatMoney } from "../../utils/money";
+import { whatsappDigits } from "../../utils/contact";
 import { useState } from "react";
 import PanelPager from "./PanelPager";
 import type { Debt } from "../../types/dashboard";
 
-/* Dashboard panel listing students who still owe money, with paging when
-   there are more than a few. */
+/* Dashboard panel listing students who still owe money, with a WhatsApp reminder
+   button for those who have a phone number, and paging when there are more than a few. */
 
 const DEBT_PAGE_SIZE = 5;
 
-export default function OutstandingDebtPanel({ debts }: { debts: Debt[] }) {
+type OutstandingDebtPanelProps = {
+    debts: Debt[];
+    /* studentId -> phone, for the reminder button */
+    phones: Record<number, string>;
+};
+
+export default function OutstandingDebtPanel({ debts, phones }: OutstandingDebtPanelProps) {
     const [page, setPage] = useState(0);
 
     const totalPages = Math.max(1, Math.ceil(debts.length / DEBT_PAGE_SIZE));
@@ -17,23 +24,43 @@ export default function OutstandingDebtPanel({ debts }: { debts: Debt[] }) {
     const safePage = Math.min(page, totalPages - 1);
     const pageItems = debts.slice(safePage * DEBT_PAGE_SIZE, (safePage + 1) * DEBT_PAGE_SIZE);
 
+    function reminderLink(debt: Debt): string | null {
+        const phone = phones[debt.studentId];
+        if (!phone) return null;
+        const text = `היי ${debt.studentFirstName}, תזכורת קטנה: יתרה לתשלום על סך ${formatMoney(debt.debt)}. תודה!`;
+        return `https://wa.me/${whatsappDigits(phone)}?text=${encodeURIComponent(text)}`;
+    }
+
     return (
-        <div className="bg-white rounded-xl border border-slate-200 shadow-sm">
-            <div className="px-6 py-4 border-b border-slate-100">
-                <h2 className="text-lg font-semibold text-slate-900">חובות פתוחים</h2>
+        <div className="rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div className="px-5 pt-4 pb-3">
+                <h2 className="text-base font-extrabold text-slate-900">חובות פתוחים</h2>
             </div>
-            <div className="divide-y divide-slate-100">
+            <div>
                 {debts.length === 0 && (
-                    <p className="px-6 py-6 text-sm text-slate-500 text-center">אין חובות פתוחים.</p>
+                    <p className="border-t border-slate-100 px-5 py-5 text-sm text-slate-500">אין חובות פתוחים.</p>
                 )}
-                {pageItems.map((debt) => (
-                    <div key={debt.studentId} className="px-6 py-3 flex items-center justify-between gap-2">
-                        <span className="text-slate-900 text-sm">
-                            {debt.studentFirstName} {debt.studentLastName}
-                        </span>
-                        <span className="font-medium text-red-600 text-sm">{formatMoney(debt.debt)}</span>
-                    </div>
-                ))}
+                {pageItems.map((debt) => {
+                    const reminder = reminderLink(debt);
+                    return (
+                        <div key={debt.studentId} className="flex items-center gap-3 border-t border-slate-100 px-5 py-3">
+                            <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-slate-900">
+                                {debt.studentFirstName} {debt.studentLastName}
+                            </span>
+                            <span className="text-[15px] font-semibold text-amber-700">{formatMoney(debt.debt)}</span>
+                            {reminder && (
+                                <a
+                                    href={reminder}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="rounded-full border border-emerald-200 px-3 py-1 text-sm font-medium text-emerald-700 transition-colors hover:bg-emerald-50"
+                                >
+                                    תזכורת
+                                </a>
+                            )}
+                        </div>
+                    );
+                })}
             </div>
             {debts.length > DEBT_PAGE_SIZE && (
                 <PanelPager page={safePage} totalPages={totalPages} onChange={setPage} />

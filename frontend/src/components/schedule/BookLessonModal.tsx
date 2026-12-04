@@ -1,8 +1,9 @@
 import { useState } from "react";
 import Modal from "../Modal";
+import StudentPicker from "../StudentPicker";
 import TimeSelect from "../TimeSelect";
 import { inputClassFull, labelClass } from "../../constants/formStyles";
-import { addOneHour } from "../../utils/time";
+import { addOneHour, timeToMinutes } from "../../utils/time";
 import type { Subject, TeacherLesson, TeacherStudent } from "../../types/schedule";
 
 /* Modal for the teacher to book a new lesson, or edit an existing one when
@@ -20,11 +21,13 @@ export type LessonDraft = {
     /* routes to the endpoint that also creates an ADD override, so this can
        book outside the teacher's normal weekly availability */
     outsideHours: boolean;
+    /* the saved price when editing; empty for a new lesson, which starts at the student's calculated price */
+    price: string;
 };
 
 /* Builds an empty draft for booking a brand new lesson */
 export function draftForNewLesson(date: string, startTime: string, endTime: string, outsideHours = false): LessonDraft {
-    return { lessonId: null, date, startTime, endTime, studentId: "", subjectId: "", outsideHours };
+    return { lessonId: null, date, startTime, endTime, studentId: "", subjectId: "", outsideHours, price: "" };
 }
 
 /* Builds a draft pre-filled from an existing lesson, for editing */
@@ -37,6 +40,7 @@ export function draftForExistingLesson(lesson: TeacherLesson): LessonDraft {
         studentId: String(lesson.studentId),
         subjectId: String(lesson.subjectId),
         outsideHours: false,
+        price: String(lesson.priceAtBooking),
     };
 }
 
@@ -46,7 +50,7 @@ type BookLessonModalProps = {
     subjects: Subject[];
     onClose: () => void;
     onSave: (
-        body: { studentId: number; subjectId: number; date: string; startTime: string; endTime: string },
+        body: { studentId: number; subjectId: number; date: string; startTime: string; endTime: string; price?: number },
         editingLessonId: number | null,
         bookingOutsideHours: boolean,
     ) => Promise<string | null>;
@@ -58,9 +62,23 @@ export default function BookLessonModal({ draft, students, subjects, onClose, on
     const [endTime, setEndTime] = useState(draft.endTime);
     const [studentId, setStudentId] = useState(draft.studentId);
     const [subjectId, setSubjectId] = useState(draft.subjectId);
+    /* the price stays "automatic" (hourly rate x length) until the teacher touches it;
+       an existing lesson always starts with its saved price so editing the time can't reset it */
+    const [price, setPrice] = useState(draft.price);
+    const [priceTouched, setPriceTouched] = useState(draft.lessonId !== null);
     const [error, setError] = useState("");
 
     const isEditing = draft.lessonId !== null;
+
+    const student = students.find((s) => String(s.id) === studentId);
+    const minutes = startTime && endTime ? timeToMinutes(endTime) - timeToMinutes(startTime) : 0;
+    const autoPrice = student && minutes > 0 ? Math.round((student.hourlyRate * minutes) / 60 * 100) / 100 : null;
+    const shownPrice = priceTouched ? price : autoPrice === null ? "" : String(autoPrice);
+
+    function setManualPrice(value: string) {
+        setPrice(value);
+        setPriceTouched(true);
+    }
 
     /* Keeps the lesson an hour long by default when the start moves */
     function handleStartTimeChange(value: string) {
@@ -77,6 +95,12 @@ export default function BookLessonModal({ draft, students, subjects, onClose, on
             return;
         }
 
+        const priceNumber = Number(shownPrice);
+        if (priceTouched && (shownPrice.trim() === "" || !Number.isFinite(priceNumber) || priceNumber < 0)) {
+            setError("המחיר חייב להיות מספר, 0 או יותר");
+            return;
+        }
+
         const failure = await onSave(
             {
                 studentId: Number(studentId),
@@ -84,6 +108,7 @@ export default function BookLessonModal({ draft, students, subjects, onClose, on
                 date,
                 startTime,
                 endTime,
+                ...(priceTouched ? { price: priceNumber } : {}),
             },
             draft.lessonId,
             draft.outsideHours,
@@ -102,14 +127,7 @@ export default function BookLessonModal({ draft, students, subjects, onClose, on
             <div className="flex flex-col gap-3">
                 <div className="flex flex-col gap-1">
                     <label className={labelClass}>תלמיד</label>
-                    <select value={studentId} onChange={(e) => setStudentId(e.target.value)} className={inputClassFull}>
-                        <option value="">בחירת תלמיד</option>
-                        {students.map((student) => (
-                            <option key={student.id} value={student.id}>
-                                {student.firstName} {student.lastName}
-                            </option>
-                        ))}
-                    </select>
+                    <StudentPicker students={students} value={studentId} onChange={setStudentId} />
                 </div>
 
                 <div className="flex flex-col gap-1">
@@ -140,11 +158,25 @@ export default function BookLessonModal({ draft, students, subjects, onClose, on
                     </div>
                 </div>
 
+                <div className="flex flex-col gap-1">
+                    <label className={labelClass}>מחיר השיעור (₪)</label>
+                    <input
+                        type="number"
+                        min="0"
+                        step="any"
+                        inputMode="decimal"
+                        value={shownPrice}
+                        onChange={(e) => setManualPrice(e.target.value)}
+                        placeholder={student ? "" : "קודם בוחרים תלמיד"}
+                        className={inputClassFull}
+                    />
+                </div>
+
                 {error && <p className="text-sm text-red-600">{error}</p>}
 
                 <button
                     onClick={handleSave}
-                    className="w-full mt-2 rounded-lg bg-indigo-600 text-white text-sm font-medium py-2.5 hover:bg-indigo-700 transition-colors"
+                    className="w-full mt-2 rounded-lg bg-[#1e2a66] text-white text-sm font-medium py-2.5 hover:bg-[#18214f] transition-colors"
                 >
                     {isEditing ? "שמירת שינויים" : "קביעת שיעור"}
                 </button>

@@ -1,29 +1,81 @@
 import { useEffect, useMemo, useState } from "react";
 import { apiFetch } from "../utils/api";
 import type { Subject } from "../types";
-import type { DashboardStatistics, RangeType } from "../types/statistics";
+import type { DashboardStatistics, RangePreset } from "../types/statistics";
 import { toDateString } from "../utils/time";
 
-/* Resolves the range type (and picked year/month) into concrete start/end
-   dates the backend can query with. "All time" just uses a wide-open window
-   instead of looking up the earliest lesson. */
-function resolveRange(rangeType: RangeType, year: number, month: number): { startDate: string; endDate: string } {
-    if (rangeType === "month") {
-        const start = new Date(year, month - 1, 1);
-        const end = new Date(year, month, 0);
-        return { startDate: toDateString(start), endDate: toDateString(end) };
-    }
+type Resolved = {
+    startDate: string;
+    endDate: string;
+    /* the range the cards are compared against, null for "all time" */
+    compare: { startDate: string; endDate: string } | null;
+    /* "from the previous month" - the end of the trend badges */
+    compareLabel: string;
+};
 
-    if (rangeType === "year") {
-        const start = new Date(year, 0, 1);
-        const end = new Date(year, 11, 31);
-        return { startDate: toDateString(start), endDate: toDateString(end) };
-    }
+const DAY_MS = 86400000;
 
-    /* allTime - end date is intentionally far in the future rather than "today",
-       since a lesson or payment dated ahead would otherwise fall outside "all time" */
+/* Turns a quick range into the dates the backend queries. A range that is still running (this month,
+   this quarter, this year) is compared with the same number of days at the start of the previous one,
+   so a half month is not measured against a whole one. */
+function resolveRange(preset: RangePreset, customMonth: string): Resolved {
     const today = new Date();
-    return { startDate: "2000-01-01", endDate: toDateString(new Date(today.getFullYear() + 10, 11, 31)) };
+    today.setHours(0, 0, 0, 0);
+    const year = today.getFullYear();
+    const month = today.getMonth();
+
+    let start: Date;
+    let end: Date;
+    let prevStart: Date;
+    let prevEnd: Date;
+    let compareLabel = "מהחודש הקודם";
+
+    if (preset === "all") {
+        /* end date is intentionally far in the future rather than "today", since a lesson or payment
+           dated ahead would otherwise fall outside "all time" */
+        return {
+            startDate: "2000-01-01",
+            endDate: toDateString(new Date(year + 10, 11, 31)),
+            compare: null,
+            compareLabel: "",
+        };
+    }
+
+    if (preset === "year") {
+        start = new Date(year, 0, 1);
+        end = new Date(year, 11, 31);
+        prevStart = new Date(year - 1, 0, 1);
+        prevEnd = new Date(year - 1, 11, 31);
+        compareLabel = "משנה קודמת";
+    } else if (preset === "quarter") {
+        const quarterStartMonth = Math.floor(month / 3) * 3;
+        start = new Date(year, quarterStartMonth, 1);
+        end = new Date(year, quarterStartMonth + 3, 0);
+        prevStart = new Date(year, quarterStartMonth - 3, 1);
+        prevEnd = new Date(year, quarterStartMonth, 0);
+        compareLabel = "מהרבעון הקודם";
+    } else {
+        let monthStart: Date;
+        if (preset === "lastMonth") monthStart = new Date(year, month - 1, 1);
+        else if (preset === "custom" && /^\d{4}-\d{2}$/.test(customMonth)) monthStart = new Date(Number(customMonth.slice(0, 4)), Number(customMonth.slice(5)) - 1, 1);
+        else monthStart = new Date(year, month, 1);
+        start = monthStart;
+        end = new Date(monthStart.getFullYear(), monthStart.getMonth() + 1, 0);
+        prevStart = new Date(monthStart.getFullYear(), monthStart.getMonth() - 1, 1);
+        prevEnd = new Date(monthStart.getFullYear(), monthStart.getMonth(), 0);
+    }
+
+    /* days of this range that already passed, and the same count from the start of the previous one */
+    const effectiveEnd = end < today ? end : today;
+    const elapsedDays = Math.max(1, Math.round((effectiveEnd.getTime() - start.getTime()) / DAY_MS) + 1);
+    const comparableEnd = new Date(prevStart.getTime() + (elapsedDays - 1) * DAY_MS);
+
+    return {
+        startDate: toDateString(start),
+        endDate: toDateString(end),
+        compare: { startDate: toDateString(prevStart), endDate: toDateString(comparableEnd < prevEnd ? comparableEnd : prevEnd) },
+        compareLabel,
+    };
 }
 
 /* All the data-fetching and filter state behind the statistics dashboard - the
@@ -31,87 +83,61 @@ function resolveRange(rangeType: RangeType, year: number, month: number): { star
 export function useStatistics() {
     const [statistics, setStatistics] = useState<DashboardStatistics | null>(null);
     const [subjects, setSubjects] = useState<Subject[]>([]);
-    const [years, setYears] = useState<number[]>([]);
     const [errorMessage, setErrorMessage] = useState("");
 
-    const [rangeType, setRangeType] = useState<RangeType>("month");
-    const [selectedYear, setSelectedYear] = useState<number | null>(null);
-    const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth() + 1);
+    const [preset, setPreset] = useState<RangePreset>("month");
+    const [customMonth, setCustomMonth] = useState("");
     const [subjectId, setSubjectId] = useState("");
 
-    const { startDate, endDate } = useMemo(
-        () => resolveRange(rangeType, selectedYear ?? new Date().getFullYear(), selectedMonth),
-        [rangeType, selectedYear, selectedMonth]
-    );
+    const range = useMemo(() => resolveRange(preset, customMonth), [preset, customMonth]);
 
-    /* Loads subjects (for the filter dropdown) and the years with data (for the
-       year picker) once on mount */
+    /* Loads subjects (for the filter dropdown) once on mount */
     useEffect(() => {
         async function loadSubjects() {
             try {
                 const response = await apiFetch(`/subjects`);
                 if (!response.ok) return;
-                const data: Subject[] = await response.json();
-                setSubjects(data);
+                setSubjects((await response.json()) as Subject[]);
             } catch {
                 /* Subject filter is a non-essential enhancement - fail quietly and
                    just leave the dropdown showing "All subjects" */
             }
         }
-
-        /* Years that actually have completed lessons - populates the year picker
-           and defaults the selection to the most recent year with data, falling
-           back to this year if there's no data yet */
-        async function loadYears() {
-            try {
-                const response = await apiFetch(`/teacher/statistics/years`);
-                if (!response.ok) return;
-                const data: number[] = await response.json();
-                setYears(data);
-                setSelectedYear(data.length > 0 ? data[0] : new Date().getFullYear());
-            } catch {
-                setSelectedYear(new Date().getFullYear());
-            }
-        }
-
         loadSubjects();
-        loadYears();
     }, []);
 
-    /* Reloads the statistics whenever the date range or subject filter changes */
+    /* Reloads the statistics whenever the range or subject filter changes */
     useEffect(() => {
-        /* Waits for the year picker to finish loading, so Month/Year mode don't
-           briefly query with the wrong (default) year */
-        if (selectedYear === null) return;
-
         async function loadStatistics() {
             setErrorMessage("");
             try {
-                const params = new URLSearchParams({ startDate, endDate });
+                const params = new URLSearchParams({ startDate: range.startDate, endDate: range.endDate });
                 if (subjectId) params.set("subjectId", subjectId);
+                if (range.compare) {
+                    params.set("compareStartDate", range.compare.startDate);
+                    params.set("compareEndDate", range.compare.endDate);
+                }
 
                 const response = await apiFetch(`/teacher/statistics/dashboard?${params.toString()}`);
-
                 if (!response.ok) {
                     setErrorMessage("טעינת הסטטיסטיקה נכשלה");
                     return;
                 }
-
-                const data: DashboardStatistics = await response.json();
-                setStatistics(data);
+                setStatistics((await response.json()) as DashboardStatistics);
             } catch {
                 setErrorMessage("אין חיבור לשרת. נסו שוב.");
             }
         }
-
         loadStatistics();
-    }, [startDate, endDate, subjectId, selectedYear]);
+    }, [range, subjectId]);
 
     return {
-        statistics, subjects, years, errorMessage,
-        rangeType, setRangeType,
-        selectedYear, setSelectedYear,
-        selectedMonth, setSelectedMonth,
+        statistics, subjects, errorMessage,
+        preset, setPreset,
+        customMonth, setCustomMonth,
         subjectId, setSubjectId,
+        compareLabel: range.compareLabel,
+        rangeStart: range.startDate,
+        rangeEnd: range.endDate,
     };
 }

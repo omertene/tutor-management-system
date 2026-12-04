@@ -1,24 +1,29 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import StudentPicker from "../StudentPicker";
 import { apiFetch, readErrorMessage, SessionExpiredError } from "../../utils/api";
 import { inputClass, labelClass, primaryButtonClass } from "../../constants/formStyles";
 import { formatDateAndTime } from "../../utils/time";
+import { MaterialTypeIcon } from "./MaterialTypeIcon";
 import type { Material, MaterialLesson, MaterialType } from "../../types/material";
 import type { Student } from "../../types";
 
-/* Form for adding a material to a student - one form for all three kinds
-   (link/note/file), with a tab to pick the type and swap in just the field
-   that type needs. */
+/* The teacher's add-material card: one form for link / note / file, a segmented switch picks the
+   type and swaps in just the field it needs. It can arrive pre-filled with a student and lesson
+   (from "add material" on a lesson). */
 
 /* max lessons shown in the "attach to lesson" dropdown */
 const LESSON_PICKER_LIMIT = 15;
 
+const typeLabels: Record<MaterialType, string> = { LINK: "קישור", NOTE: "הערה", FILE: "קובץ" };
+
 type AddMaterialFormProps = {
     students: Student[];
+    prefill: { studentId: string; lessonId: string } | null;
     onCreated: (material: Material) => void;
     onError: (message: string) => void;
 };
 
-export default function AddMaterialForm({ students, onCreated, onError }: AddMaterialFormProps) {
+export default function AddMaterialForm({ students, prefill, onCreated, onError }: AddMaterialFormProps) {
     const [studentId, setStudentId] = useState("");
     const [lessons, setLessons] = useState<MaterialLesson[]>([]);
     const [lessonId, setLessonId] = useState("");
@@ -32,7 +37,7 @@ export default function AddMaterialForm({ students, onCreated, onError }: AddMat
 
     /* Teacher picked a student - load that student's lessons so one can be
        picked from a dropdown instead of typing a lesson id */
-    async function handleStudentChange(newStudentId: string) {
+    async function handleStudentChange(newStudentId: string, keepLessonId = "") {
         onError("");
         setStudentId(newStudentId);
         setLessonId("");
@@ -50,9 +55,19 @@ export default function AddMaterialForm({ students, onCreated, onError }: AddMat
         const sorted = data
             .filter((lesson) => lesson.status !== "CANCELLED")
             .sort((a, b) => (b.date + b.startTime).localeCompare(a.date + a.startTime));
-        /* Keep the dropdown short for students with a lot of lessons */
-        setLessons(sorted.slice(0, LESSON_PICKER_LIMIT));
+        /* Keep the dropdown short for students with a lot of lessons - but never cut the lesson we arrived with */
+        const shown = sorted.slice(0, LESSON_PICKER_LIMIT);
+        const wanted = keepLessonId ? sorted.find((lesson) => String(lesson.id) === keepLessonId) : undefined;
+        if (wanted && !shown.includes(wanted)) shown.push(wanted);
+        setLessons(shown);
+        if (wanted) setLessonId(keepLessonId);
     }
+
+    /* arriving from a lesson: student and lesson are already chosen */
+    useEffect(() => {
+        if (prefill) void handleStudentChange(prefill.studentId, prefill.lessonId);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [prefill]);
 
     /* Clears the type-specific fields so switching tabs after a successful
        add doesn't carry stale values over */
@@ -126,73 +141,66 @@ export default function AddMaterialForm({ students, onCreated, onError }: AddMat
         (addType === "FILE" && !file);
 
     return (
-        <div className="mt-6 bg-white rounded-xl border border-slate-200 shadow-sm p-6">
-            <h2 className="text-lg font-semibold text-slate-900 mb-4">הוספת חומר לימוד</h2>
+        <section className="mt-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+                <h2 className="text-lg font-extrabold text-slate-900">הוספת חומר לימוד חדש</h2>
 
-            <div className="flex flex-wrap gap-3 items-end">
+                {/* type switch */}
+                <div className="flex gap-1 rounded-xl bg-slate-100 p-1">
+                    {(["LINK", "NOTE", "FILE"] as MaterialType[]).map((type) => (
+                        <button
+                            key={type}
+                            type="button"
+                            onClick={() => setAddType(type)}
+                            className={`flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-sm font-semibold transition-colors ${
+                                addType === type ? "bg-[#1e2a66] text-white shadow-sm" : "text-slate-600 hover:text-slate-900"
+                            }`}
+                        >
+                            <MaterialTypeIcon type={type} className="h-3.5 w-3.5" />
+                            {typeLabels[type]}
+                        </button>
+                    ))}
+                </div>
+            </div>
+
+            <div className="mt-4 grid grid-cols-1 gap-x-4 gap-y-3 md:grid-cols-3">
                 <div className="flex flex-col gap-1">
                     <label className={labelClass}>תלמיד *</label>
-                    <select value={studentId} onChange={(e) => handleStudentChange(e.target.value)} className={inputClass}>
-                        <option value="">בחירת תלמיד</option>
-                        {students.map((student) => (
-                            <option key={student.id} value={student.id}>
-                                {student.firstName} {student.lastName}
-                            </option>
-                        ))}
-                    </select>
+                    <StudentPicker students={students} value={studentId} onChange={(id) => void handleStudentChange(id)} />
                 </div>
 
                 <div className="flex flex-col gap-1">
                     <label className={labelClass}>שיעור (אופציונלי)</label>
-                    <select value={lessonId} onChange={(e) => setLessonId(e.target.value)} disabled={!studentId} className={inputClass}>
+                    <select value={lessonId} onChange={(e) => setLessonId(e.target.value)} disabled={!studentId} className={`${inputClass} w-full bg-white`}>
                         <option value="">ללא שיעור מסוים</option>
                         {lessons.map((lesson) => (
                             <option key={lesson.id} value={lesson.id}>
-                                {formatDateAndTime(lesson.date, lesson.startTime)} — {lesson.subjectName}
+                                {lesson.subjectName} — {formatDateAndTime(lesson.date, lesson.startTime)}
                             </option>
                         ))}
                     </select>
                 </div>
 
-                <div className="flex flex-col gap-1 flex-1 min-w-[160px]">
+                <div className="flex flex-col gap-1">
                     <label className={labelClass}>כותרת *</label>
-                    <input placeholder="כותרת" value={title} onChange={(e) => setTitle(e.target.value)} className={`${inputClass} w-full`} />
+                    <input placeholder="לדוגמה: דף תרגול משוואות או סיכום שיעור" value={title} onChange={(e) => setTitle(e.target.value)} className={`${inputClass} w-full`} />
                 </div>
-            </div>
 
-            {/* type tab - shows only the field that type needs below */}
-            <div className="mt-4 flex gap-2 border-b border-slate-200">
-                {(["LINK", "NOTE", "FILE"] as MaterialType[]).map((type) => (
-                    <button
-                        key={type}
-                        onClick={() => setAddType(type)}
-                        className={`px-4 py-2 text-sm font-medium border-b-2 -mb-px transition-colors ${
-                            addType === type
-                                ? "border-indigo-600 text-indigo-600"
-                                : "border-transparent text-slate-500 hover:text-slate-700"
-                        }`}
-                    >
-                        {type === "LINK" ? "קישור" : type === "NOTE" ? "הערה" : "קובץ"}
-                    </button>
-                ))}
-            </div>
-
-            <div className="mt-4 flex flex-wrap gap-3 items-end">
                 {addType === "LINK" && (
                     <>
-                        <div className="flex flex-col gap-1 flex-1 min-w-[200px]">
+                        <div className="flex flex-col gap-1">
                             <label className={labelClass}>כתובת (URL) *</label>
-                            <input placeholder="https://..." value={url} onChange={(e) => setUrl(e.target.value)} className={`${inputClass} w-full`} />
+                            <input dir="ltr" placeholder="https://..." value={url} onChange={(e) => setUrl(e.target.value)} className={`${inputClass} w-full text-start`} />
                         </div>
-                        <div className="flex flex-col gap-1 flex-1 min-w-[200px]">
+                        <div className="flex flex-col gap-1 md:col-span-2">
                             <label className={labelClass}>תיאור (אופציונלי)</label>
-                            <input placeholder="תיאור" value={description} onChange={(e) => setDescription(e.target.value)} className={`${inputClass} w-full`} />
+                            <input placeholder="הסבר קצר לתלמיד על הקישור..." value={description} onChange={(e) => setDescription(e.target.value)} className={`${inputClass} w-full`} />
                         </div>
                     </>
                 )}
 
                 {addType === "NOTE" && (
-                    <div className="flex flex-col gap-1 flex-1 min-w-[200px]">
+                    <div className="flex flex-col gap-1 md:col-span-3">
                         <label className={labelClass}>טקסט ההערה *</label>
                         <textarea
                             placeholder="כאן כותבים את ההערה..."
@@ -208,26 +216,25 @@ export default function AddMaterialForm({ students, onCreated, onError }: AddMat
                     <>
                         <div className="flex flex-col gap-1">
                             <label className={labelClass}>קובץ *</label>
-                            <label className="flex flex-col gap-1 cursor-pointer">
-                                <input
-                                    type="file"
-                                    onChange={(e) => setFile(e.target.files ? e.target.files[0] : null)}
-                                    className="text-sm text-slate-600 file:mr-2 file:px-3 file:py-1.5 file:rounded-lg file:border file:border-slate-300 file:bg-white file:text-slate-700 file:text-sm file:font-medium hover:file:bg-slate-50 file:cursor-pointer cursor-pointer"
-                                />
-                            </label>
-                            {file && <p className="text-xs text-slate-500 mt-1 truncate">נבחר: {file.name}</p>}
+                            <input
+                                type="file"
+                                onChange={(e) => setFile(e.target.files ? e.target.files[0] : null)}
+                                className="text-sm text-slate-600 file:me-2 file:cursor-pointer file:rounded-lg file:border file:border-slate-300 file:bg-white file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-slate-700 hover:file:bg-slate-50"
+                            />
                         </div>
-                        <div className="flex flex-col gap-1 flex-1 min-w-[200px]">
+                        <div className="flex flex-col gap-1 md:col-span-2">
                             <label className={labelClass}>תיאור (אופציונלי)</label>
-                            <input placeholder="תיאור" value={description} onChange={(e) => setDescription(e.target.value)} className={`${inputClass} w-full`} />
+                            <input placeholder="הסבר קצר לתלמיד על הקובץ..." value={description} onChange={(e) => setDescription(e.target.value)} className={`${inputClass} w-full`} />
                         </div>
                     </>
                 )}
+            </div>
 
+            <div className="mt-4">
                 <button onClick={handleSubmit} disabled={submitDisabled} className={primaryButtonClass}>
                     {addType === "FILE" ? "העלאת קובץ" : "הוספת חומר"}
                 </button>
             </div>
-        </div>
+        </section>
     );
 }

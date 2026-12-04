@@ -205,16 +205,16 @@ export default function ScheduleRulesModal({ scheduleRules, onRulesChanged, onCl
                     {editingRuleId === null && (
                         <button
                             onClick={addRange}
-                            className="self-start text-sm text-indigo-600 hover:text-indigo-700 font-medium"
+                            className="self-start text-sm text-[#27377d] hover:underline font-medium"
                         >
-                            + Add another time range for {dayOfWeek}
+                            + הוספת טווח שעות נוסף ל{dayName(dayOfWeek)}
                         </button>
                     )}
 
                     <div className="flex flex-wrap gap-2 items-center mt-1">
                         <button
                             onClick={handleSaveRule}
-                            className="px-3 py-2 rounded-lg bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700 transition-colors"
+                            className="px-3 py-2 rounded-lg bg-[#1e2a66] text-white text-sm font-medium hover:bg-[#18214f] transition-colors"
                         >
                             {editingRuleId !== null ? "שמירת שינויים" : ranges.length > 1 ? `הוספת ${ranges.length} כללים` : "הוספת כלל"}
                         </button>
@@ -246,7 +246,7 @@ export default function ScheduleRulesModal({ scheduleRules, onRulesChanged, onCl
                                         .map((rule) => (
                                             <div key={rule.id} className="flex items-center justify-between">
                                                 <span className="text-sm text-slate-900">
-                                                    {formatTime(rule.startTime)} to {formatTime(rule.endTime)}
+                                                    <span dir="ltr" className="inline-block">{formatTime(rule.startTime)} &ndash; {formatTime(rule.endTime)}</span>
                                                 </span>
                                                 <div className="flex items-center gap-2">
                                                     <button

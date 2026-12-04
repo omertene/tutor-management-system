@@ -2,10 +2,12 @@ package com.tutor.tutormanagementsystem.service;
 
 import com.tutor.tutormanagementsystem.dto.DashboardStatisticsRequest;
 import com.tutor.tutormanagementsystem.dto.DashboardStatisticsResponse;
+import com.tutor.tutormanagementsystem.dto.MethodAmount;
 import com.tutor.tutormanagementsystem.dto.MonthlyAmount;
 import com.tutor.tutormanagementsystem.dto.MonthlyTrend;
 import com.tutor.tutormanagementsystem.model.Lesson;
 import com.tutor.tutormanagementsystem.model.LessonStatus;
+import com.tutor.tutormanagementsystem.model.PaymentMethod;
 import com.tutor.tutormanagementsystem.model.Student;
 import com.tutor.tutormanagementsystem.model.Subject;
 import com.tutor.tutormanagementsystem.model.User;
@@ -209,6 +211,45 @@ class StatisticsServiceTest {
         MonthlyTrend previousMonth = trend.get(10);
         assertThat(previousMonth.revenue()).isEqualByComparingTo("0");
         assertThat(previousMonth.incomeReceived()).isEqualByComparingTo("0");
+    }
+
+    /* ---------- the comparison period, payment methods ---------- */
+
+    @Test
+    void withoutAComparisonRange_thereIsNoPreviousPeriod() {
+        givenLessons(null, List.of(), List.of());
+
+        assertThat(stats(null).previousPeriod()).isNull();
+    }
+
+    @Test
+    void withAComparisonRange_thePreviousPeriodHasItsOwnHeadlineNumbers() {
+        Student dana = student(1, "Dana");
+        givenHoursComputedFromTheLessonTimes();
+        LocalDate previousStart = LocalDate.of(1999, 12, 1);
+        LocalDate previousEnd = LocalDate.of(1999, 12, 31);
+        givenLessons(null, List.of(), List.of());
+        when(lessonService.getCompletedLessonsInRange(previousStart, previousEnd, null))
+                .thenReturn(List.of(lesson(dana, "Math", previousStart, 90, "150"), lesson(dana, "Math", previousEnd, 60, "100")));
+        when(paymentService.getIncomeReceivedInRange(previousStart, previousEnd)).thenReturn(new BigDecimal("80"));
+
+        var previous = service.getDashboardStatistics(
+                new DashboardStatisticsRequest(RANGE_START, RANGE_END, null, previousStart, previousEnd)).previousPeriod();
+
+        assertThat(previous).isNotNull();
+        assertThat(previous.totalRevenue()).isEqualByComparingTo("250");
+        assertThat(previous.totalLessons()).isEqualTo(2);
+        assertThat(previous.totalHours()).isEqualTo(2.5);
+        assertThat(previous.incomeReceived()).isEqualByComparingTo("80");
+    }
+
+    @Test
+    void paymentMethods_comeFromThePaymentServiceForTheChosenRange() {
+        givenLessons(null, List.of(), List.of());
+        List<MethodAmount> methods = List.of(new MethodAmount(PaymentMethod.PAYBOX, new BigDecimal("300"), 2));
+        when(paymentService.getIncomeByMethodInRange(RANGE_START, RANGE_END)).thenReturn(methods);
+
+        assertThat(stats(null).paymentMethods()).isEqualTo(methods);
     }
 
     @Test

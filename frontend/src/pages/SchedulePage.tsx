@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useMediaQuery } from "../hooks/useMediaQuery";
 import NavBar from "../components/NavBar";
 import WeekGrid from "../components/WeekGrid";
 import ScheduleRulesModal from "../components/ScheduleRulesModal";
@@ -12,7 +14,7 @@ import { useTeacherSchedule } from "../hooks/useTeacherSchedule";
 import { useDragSelect } from "../hooks/useDragSelect";
 import type { ScheduleOverride, TeacherLesson } from "../types/schedule";
 import { teacherLinks } from "../constants/navLinks";
-import { ROW_HEIGHT, minutesSinceMidnight, toDateString } from "../utils/time";
+import { ROW_HEIGHT, dayLabels, minutesSinceMidnight, toDateString } from "../utils/time";
 import {
     dayDateString,
     getRuleOnlyCoverageQuarters,
@@ -23,19 +25,17 @@ import {
     toPositionedBlock,
 } from "../utils/availability";
 
-const overrideBlockStyles: Record<string, string> = {
-    BLOCK: "bg-red-100 hover:bg-red-200",
-    ADD: "bg-green-100 hover:bg-green-200",
-};
+/* Lesson colors follow what the teacher has to do next: an upcoming lesson is dark navy, a lesson
+   whose time passed but was not yet marked is amber (it still needs a decision), a completed one is
+   a pale quiet blue, clearly different from the dark upcoming ones */
+const upcomingLessonStyle = "bg-[#1e2a66] hover:bg-[#18214f] text-white";
+const needsMarkingLessonStyle = "bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300";
+const completedLessonStyle = "bg-[#e3e7f5] hover:bg-[#d3d9ee] text-[#3a4580] border border-[#c7cdea]";
 
-const lessonBlockStyles: Record<string, string> = {
-    /* Indigo matches the app's primary action color, so an upcoming lesson
-       reads as "the active thing to look at" */
-    SCHEDULED: "bg-indigo-100 hover:bg-indigo-200",
-    /* Teal is distinct from every other color on the grid (red/green/indigo/
-       gray) and reads as "done, nothing to act on" */
-    COMPLETED: "bg-teal-100 hover:bg-teal-200",
-};
+/* Unavailable time (outside the weekly rules): diagonal stripes, like the student's grid */
+const hatchStyle = { backgroundImage: "repeating-linear-gradient(135deg,#f8fafc,#f8fafc 6px,#eef2f7 6px,#eef2f7 12px)" };
+/* A blocked override: red stripes */
+const blockedHatchStyle = { backgroundImage: "repeating-linear-gradient(135deg,#fff1f2,#fff1f2 6px,#ffe4e6 6px,#ffe4e6 12px)" };
 
 /* The range a click or drag resolved to, which the choose-action popup acts on */
 type SelectedRange = {
@@ -49,14 +49,15 @@ type SelectedRange = {
    overrides and lessons as blocks on top, click or drag a cell to add a lesson
    or override */
 function SchedulePage() {
+    const navigate = useNavigate();
     const {
         weekDates, hours,
         hourStart, hourEnd, setHourStart, setHourEnd,
-        goToPreviousWeek, goToNextWeek,
+        goToPreviousWeek, goToNextWeek, goToCurrentWeek, isCurrentWeek,
         scheduleRules, setScheduleRules, scheduleOverrides, lessons, students, subjects,
         now,
         errorMessage,
-        saveLesson, saveOverride, saveNotes,
+        saveLesson, saveOverride, saveNotes, updateLessonPrice,
         completeLesson, cancelLesson, deleteOverride,
     } = useTeacherSchedule();
 
@@ -67,7 +68,12 @@ function SchedulePage() {
     const [viewingOverride, setViewingOverride] = useState<ScheduleOverride | null>(null);
     const [viewingLesson, setViewingLesson] = useState<TeacherLesson | null>(null);
 
+    /* On a phone the week is too wide, so it shows one day at a time with a day picker */
+    const isPhone = useMediaQuery("(max-width: 639px)");
+    const [pickedDay, setPickedDay] = useState<number | null>(null);
+
     const todayDayIndex = weekDates.findIndex((date) => toDateString(date) === toDateString(now));
+    const phoneDay = pickedDay ?? (todayDayIndex !== -1 ? todayDayIndex : 0);
     const nowMinutes = minutesSinceMidnight(now);
     const nowLineTop = ((nowMinutes - hourStart * 60) / 60) * ROW_HEIGHT;
     const showNowLine = todayDayIndex !== -1 && nowMinutes >= hourStart * 60 && nowMinutes <= hourEnd * 60;
@@ -115,11 +121,22 @@ function SchedulePage() {
        availability" only where the backend would accept it (no rule overlaps),
        "Block this time" only where some rule does overlap */
     function openPopupForRange(dayIndex: number, startHour: number, endHour: number) {
+        const isUnavailable = !isRangeCoveredByRule(dayIndex, startHour, endHour, scheduleRules);
+
+        /* Time that already passed can't get availability or a block, so skip the
+           choose-action popup and go straight to booking (recording) a lesson */
+        const rangeEnd = new Date(weekDates[dayIndex]);
+        rangeEnd.setHours(endHour, 0, 0, 0);
+        if (rangeEnd <= now) {
+            setLessonDraft(draftForNewLesson(dayDateString(weekDates, dayIndex), hourToTime(startHour), hourToTime(endHour), isUnavailable));
+            return;
+        }
+
         setSelectedRange({
             date: dayDateString(weekDates, dayIndex),
             startTime: hourToTime(startHour),
             endTime: hourToTime(endHour),
-            isUnavailable: !isRangeCoveredByRule(dayIndex, startHour, endHour, scheduleRules),
+            isUnavailable,
         });
     }
 
@@ -170,106 +187,307 @@ function SchedulePage() {
         return updated;
     }
 
+    function lessonStyle(lesson: TeacherLesson): string {
+        if (lesson.status === "COMPLETED") return completedLessonStyle;
+        const ended = new Date(`${lesson.date}T${lesson.endTime}`) <= now;
+        return ended ? needsMarkingLessonStyle : upcomingLessonStyle;
+    }
+
+    /* Phone view: one entry per hour of the picked day - a lesson or override once (full width),
+       otherwise a tappable hour that is green when inside the weekly availability */
+    function phoneRows(dayIndex: number) {
+        const dateStr = dayDateString(weekDates, dayIndex);
+        const rows: (
+            | { key: string; kind: "hour"; hour: number; available: boolean; past: boolean }
+            | { key: string; kind: "lesson"; lesson: TeacherLesson }
+            | { key: string; kind: "override"; override: ScheduleOverride }
+        )[] = [];
+        const seen = new Set<string>();
+        for (const hour of hours) {
+            const lesson = lessons.find((l) => l.date === dateStr && overlaps(l, hour * 60, hour * 60 + 60));
+            if (lesson) {
+                if (!seen.has(`l${lesson.id}`)) {
+                    seen.add(`l${lesson.id}`);
+                    rows.push({ key: `l${lesson.id}`, kind: "lesson", lesson });
+                }
+                continue;
+            }
+            const override = scheduleOverrides.find((o) => o.date === dateStr && overlaps(o, hour * 60, hour * 60 + 60));
+            if (override) {
+                if (!seen.has(`o${override.id}`)) {
+                    seen.add(`o${override.id}`);
+                    rows.push({ key: `o${override.id}`, kind: "override", override });
+                }
+                continue;
+            }
+            const hourEndDate = new Date(weekDates[dayIndex]);
+            hourEndDate.setHours(hour + 1, 0, 0, 0);
+            rows.push({ key: `h${hour}`, kind: "hour", hour, available: isRangeCoveredByRule(dayIndex, hour, hour + 1, scheduleRules), past: hourEndDate <= now });
+        }
+        return rows;
+    }
+
+    const phoneWeekLabel = `${weekDates[0].getDate()}.${weekDates[0].getMonth() + 1} – ${weekDates[6].getDate()}.${weekDates[6].getMonth() + 1}`;
+
+    /* Saves a new price and keeps the open modal showing it */
+    async function handleUpdatePrice(lessonId: number, price: number) {
+        const updated = await updateLessonPrice(lessonId, price);
+        if (updated) setViewingLesson(updated);
+        return updated;
+    }
+
     return (
         <div className="min-h-screen bg-slate-50">
             <NavBar homePath="/teacher" links={teacherLinks} />
 
-            <main className="max-w-6xl mx-auto px-4 py-8">
-                <div className="flex items-center justify-between flex-wrap gap-3">
-                    <div>
-                        <h1 className="text-2xl font-semibold text-slate-900">לוח זמנים</h1>
-                    </div>
+            <main className="mx-auto max-w-6xl px-4 py-8">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h1 className="text-3xl font-extrabold text-slate-900">לוח זמנים</h1>
                     <button
                         onClick={() => setShowRulesModal(true)}
-                        className="px-4 py-2 rounded-lg bg-white border border-slate-300 text-slate-700 text-sm font-medium hover:bg-slate-50 transition-colors"
+                        className="rounded-xl border border-[#c7cdea] bg-white px-4 py-2 text-sm font-semibold text-[#1e2a66] transition-colors hover:bg-slate-50"
                     >
                         עריכת זמינות שבועית
                     </button>
                 </div>
 
-                {errorMessage && <p className="text-sm text-red-600 mt-3">{errorMessage}</p>}
+                {errorMessage && <p className="mt-3 text-sm text-red-600">{errorMessage}</p>}
 
-                <div className="mt-6">
-                    <WeekGrid
-                        weekDates={weekDates}
-                        hourStart={hourStart}
-                        hourEnd={hourEnd}
-                        onHourStartChange={setHourStart}
-                        onHourEndChange={setHourEnd}
-                        onPreviousWeek={goToPreviousWeek}
-                        onNextWeek={goToNextWeek}
-                        todayDayIndex={todayDayIndex}
-                        showNowLine={showNowLine}
-                        nowLineTop={nowLineTop}
-                        hours={hours}
-                        renderDayColumn={(dayIndex) => (
-                            <>
-                                {hours.map((hour) => {
-                                    const quarters = getRuleOnlyCoverageQuarters(dayIndex, hour, scheduleRules);
-                                    const allCovered = quarters.every(Boolean);
-                                    const noneCovered = quarters.every((covered) => !covered);
-                                    const inDragSelection = isCellInDragSelection(dayIndex, hour);
+                <div className="mt-4">
+                    {!isPhone && (
+                        <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs text-slate-600">
+                            <span className="flex items-center gap-1.5">
+                                <span className="inline-block h-3 w-5 rounded border border-emerald-300 bg-emerald-50" />
+                                זמין (לחיצה או גרירה להוספת שיעור או חסימה)
+                            </span>
+                            <span className="flex items-center gap-1.5">
+                                <span className="inline-block h-3 w-3 rounded bg-[#1e2a66]" />
+                                שיעור קרוב
+                            </span>
+                            <span className="flex items-center gap-1.5">
+                                <span className="inline-block h-3 w-3 rounded border border-amber-300 bg-amber-100" />
+                                ממתין לאישור
+                            </span>
+                            <span className="flex items-center gap-1.5">
+                                <span className="inline-block h-3 w-3 rounded border border-[#c7cdea] bg-[#e3e7f5]" />
+                                הושלם
+                            </span>
+                            <span className="flex items-center gap-1.5">
+                                <span className="inline-block h-3.5 w-6 rounded border border-rose-300" style={{ backgroundImage: "repeating-linear-gradient(135deg,#fecdd3,#fecdd3 2px,#fff1f2 2px,#fff1f2 5px)" }} />
+                                חסום
+                            </span>
+                            <span className="flex items-center gap-1.5">
+                                <span className="inline-block h-3.5 w-6 rounded border border-slate-400" style={{ backgroundImage: "repeating-linear-gradient(135deg,#cbd5e1,#cbd5e1 2px,#f1f5f9 2px,#f1f5f9 5px)" }} />
+                                לא זמין
+                            </span>
+                        </div>
+                    )}
 
+                    {isPhone && (
+                        <div className="rounded-2xl border border-slate-200 bg-white p-3">
+                            <div className="mb-2 flex items-center justify-between">
+                                <button type="button" onClick={goToPreviousWeek} aria-label="שבוע קודם" className="h-9 w-9 rounded-lg border border-slate-200 text-slate-600">&rarr;</button>
+                                <div className="text-center">
+                                    <div dir="ltr" className="text-sm font-bold text-slate-800">{phoneWeekLabel}</div>
+                                    {!isCurrentWeek && (
+                                        <button type="button" onClick={goToCurrentWeek} className="text-xs font-semibold text-[#27377d]">חזרה להיום</button>
+                                    )}
+                                </div>
+                                <button type="button" onClick={goToNextWeek} aria-label="שבוע הבא" className="h-9 w-9 rounded-lg border border-slate-200 text-slate-600">&larr;</button>
+                            </div>
+                            <div className="grid grid-cols-7 gap-1.5">
+                                {weekDates.map((date, index) => (
+                                    <button
+                                        key={index}
+                                        type="button"
+                                        onClick={() => setPickedDay(index)}
+                                        aria-pressed={index === phoneDay}
+                                        className={`flex flex-col items-center rounded-xl py-1.5 text-xs font-semibold transition-colors ${
+                                            index === phoneDay
+                                                ? "bg-[#1e2a66] text-white"
+                                                : index === todayDayIndex
+                                                    ? "border border-[#1e2a66] text-[#1e2a66]"
+                                                    : "border border-slate-200 bg-white text-slate-600"
+                                        }`}
+                                    >
+                                        <span>{dayLabels[index]}</span>
+                                        <span className="text-sm">{date.getDate()}</span>
+                                    </button>
+                                ))}
+                            </div>
+                            <p className="mb-2 mt-3 text-xs font-semibold text-slate-500">
+                                שעות ביום {dayLabels[phoneDay]}&apos; {weekDates[phoneDay].getDate()}.{weekDates[phoneDay].getMonth() + 1}
+                            </p>
+                            <div className="grid grid-cols-3 gap-2">
+                                {phoneRows(phoneDay).map((row) => {
+                                    if (row.kind === "lesson") {
+                                        return (
+                                            <button
+                                                key={row.key}
+                                                type="button"
+                                                onClick={() => setViewingLesson(row.lesson)}
+                                                className={`col-span-3 flex items-center justify-between gap-3 rounded-xl px-4 py-3 text-start text-[15px] font-bold ${lessonStyle(row.lesson)}`}
+                                            >
+                                                <span className="min-w-0 truncate">
+                                                    {row.lesson.studentFirstName} {row.lesson.studentLastName}
+                                                    <span className="ms-2 text-xs font-medium opacity-80">{row.lesson.subjectName}</span>
+                                                </span>
+                                                <span dir="ltr" className="shrink-0">{row.lesson.startTime.slice(0, 5)}&ndash;{row.lesson.endTime.slice(0, 5)}</span>
+                                            </button>
+                                        );
+                                    }
+                                    if (row.kind === "override") {
+                                        const blocked = row.override.type === "BLOCK";
+                                        return (
+                                            <button
+                                                key={row.key}
+                                                type="button"
+                                                onClick={() => setViewingOverride(row.override)}
+                                                className={`col-span-3 flex items-center justify-between rounded-xl border px-4 py-3 text-start text-[15px] font-bold ${
+                                                    blocked ? "border-rose-300 text-rose-700" : "border-emerald-400 bg-emerald-100 text-emerald-900"
+                                                }`}
+                                                style={blocked ? blockedHatchStyle : undefined}
+                                            >
+                                                <span>{blocked ? "חסום" : "זמינות נוספת"}</span>
+                                                <span dir="ltr">{row.override.startTime.slice(0, 5)}&ndash;{row.override.endTime.slice(0, 5)}</span>
+                                            </button>
+                                        );
+                                    }
                                     return (
                                         <button
-                                            key={hour}
-                                            onMouseDown={() => handleCellMouseDown(dayIndex, hour)}
-                                            onMouseEnter={() => handleCellMouseEnter(dayIndex, hour)}
-                                            style={{
-                                                height: `${ROW_HEIGHT}px`,
-                                                boxSizing: "border-box",
-                                                background: inDragSelection
-                                                    ? undefined
-                                                    : allCovered || noneCovered
-                                                        ? undefined
-                                                        : ruleCoverageBackground(quarters),
-                                            }}
-                                            className={`block w-full border-b border-slate-200 transition-colors select-none ${
-                                                inDragSelection
-                                                    ? "bg-indigo-200"
-                                                    : allCovered
-                                                        ? "bg-emerald-50 hover:bg-emerald-100"
-                                                        : noneCovered
-                                                            ? "bg-slate-200 hover:bg-slate-300"
-                                                            : ""
+                                            key={row.key}
+                                            type="button"
+                                            onClick={() => openPopupForRange(phoneDay, row.hour, row.hour + 1)}
+                                            className={`rounded-xl border py-3 text-[15px] font-bold ${
+                                                row.available && !row.past
+                                                    ? "border-emerald-300 bg-emerald-50 text-emerald-800 active:bg-emerald-100"
+                                                    : "border-slate-200 text-slate-400 active:bg-slate-100"
                                             }`}
-                                        />
+                                            style={row.available || row.past ? undefined : hatchStyle}
+                                        >
+                                            <span dir="ltr">{hourToTime(row.hour)}</span>
+                                        </button>
                                     );
                                 })}
+                            </div>
+                        </div>
+                    )}
 
-                                {scheduleOverrides
-                                    .filter((override) => override.date === dayDateString(weekDates, dayIndex))
+                    {!isPhone && (
+                        <WeekGrid
+                            weekDates={weekDates}
+                            hourStart={hourStart}
+                            hourEnd={hourEnd}
+                            onHourStartChange={setHourStart}
+                            onHourEndChange={setHourEnd}
+                            onPreviousWeek={goToPreviousWeek}
+                            onNextWeek={goToNextWeek}
+                            onCurrentWeek={goToCurrentWeek}
+                            isCurrentWeek={isCurrentWeek}
+                            todayDayIndex={todayDayIndex}
+                            showNowLine={showNowLine}
+                            nowLineTop={nowLineTop}
+                            nowLineScope="day"
+                            variant="cards"
+                            hours={hours}
+                            renderDayColumn={(dayIndex) => {
+                                const dateStr = dayDateString(weekDates, dayIndex);
+                                const dayOverrides = scheduleOverrides
+                                    .filter((override) => override.date === dateStr)
                                     .map((override) => toPositionedBlock(override, hourStart, hourEnd))
-                                    .filter((block) => block !== null)
-                                    .map(({ item: override, top, height }) => (
-                                        <button
-                                            key={`override-${override.id}`}
-                                            onClick={() => setViewingOverride(override)}
-                                            className={`absolute block left-0 right-0 m-0 px-1.5 py-1 text-xs text-start leading-tight overflow-hidden transition-colors ${overrideBlockStyles[override.type]}`}
-                                            style={{ top: `${top}px`, height: `${height}px` }}
-                                        />
-                                    ))}
-
-                                {lessons
-                                    .filter((lesson) => lesson.date === dayDateString(weekDates, dayIndex))
+                                    .filter((block) => block !== null);
+                                const dayLessons = lessons
+                                    .filter((lesson) => lesson.date === dateStr)
                                     .map((lesson) => toPositionedBlock(lesson, hourStart, hourEnd))
-                                    .filter((block) => block !== null)
-                                    .map(({ item: lesson, top, height }) => (
-                                        <button
-                                            key={`lesson-${lesson.id}`}
-                                            onClick={() => setViewingLesson(lesson)}
-                                            className={`absolute block left-0.5 right-0.5 m-0 px-1.5 py-1 text-xs text-start leading-tight overflow-hidden rounded-md border-s-4 border-blue-500 shadow-sm transition-colors ${lessonBlockStyles[lesson.status] ?? lessonBlockStyles.SCHEDULED}`}
-                                            style={{ top: `${top}px`, height: `${height}px` }}
-                                            title={`${lesson.studentFirstName} ${lesson.studentLastName} - ${lesson.subjectName}`}
-                                        >
-                                            <span className="line-clamp-2 text-slate-700 font-medium">
-                                                {lesson.studentFirstName} {lesson.studentLastName}
-                                            </span>
-                                        </button>
-                                    ))}
-                            </>
-                        )}
-                    />
+                                    .filter((block) => block !== null);
+
+                                return (
+                                    <>
+                                        {hours.map((hour) => {
+                                            const quarters = getRuleOnlyCoverageQuarters(dayIndex, hour, scheduleRules);
+                                            const allCovered = quarters.every(Boolean);
+                                            const noneCovered = quarters.every((covered) => !covered);
+                                            const inDragSelection = isCellInDragSelection(dayIndex, hour);
+                                            const cellTop = (hour - hourStart) * ROW_HEIGHT;
+                                            const underBlock = [...dayOverrides, ...dayLessons].some(
+                                                ({ top, height }) => top < cellTop + ROW_HEIGHT && top + height > cellTop
+                                            );
+                                            const isPastHour = new Date(weekDates[dayIndex]).setHours(hour + 1, 0, 0, 0) <= now.getTime();
+
+                                            return (
+                                                <button
+                                                    key={hour}
+                                                    onMouseDown={() => handleCellMouseDown(dayIndex, hour)}
+                                                    onMouseEnter={() => handleCellMouseEnter(dayIndex, hour)}
+                                                    style={{ height: `${ROW_HEIGHT}px`, boxSizing: "border-box" }}
+                                                    className="group block w-full bg-white px-0 py-[3px] select-none"
+                                                >
+                                                    {!underBlock && (
+                                                        <span
+                                                            className={`block h-full w-full rounded-lg border transition-colors ${
+                                                                inDragSelection
+                                                                    ? "border-[#1e2a66] bg-[#dfe4f2]"
+                                                                    : isPastHour && (allCovered || !noneCovered)
+                                                                        ? "border-slate-100 bg-[#fbfcfe] group-hover:border-slate-300"
+                                                                    : allCovered
+                                                                        ? "border-emerald-300 bg-emerald-50 group-hover:border-emerald-500 group-hover:bg-emerald-100"
+                                                                        : noneCovered
+                                                                            ? `${isPastHour ? "border-slate-100 bg-[#fbfcfe]" : "border-slate-200"} group-hover:border-slate-400`
+                                                                            : "border-emerald-200"
+                                                            }`}
+                                                            style={
+                                                                inDragSelection || allCovered || isPastHour
+                                                                    ? undefined
+                                                                    : noneCovered
+                                                                        ? isPastHour ? undefined : hatchStyle
+                                                                        : { background: ruleCoverageBackground(quarters) }
+                                                            }
+                                                        />
+                                                    )}
+                                                </button>
+                                            );
+                                        })}
+
+                                        {dayOverrides.map(({ item: override, top, height }) => {
+                                            const blocked = override.type === "BLOCK";
+                                            return (
+                                                <button
+                                                    key={`override-${override.id}`}
+                                                    onClick={() => setViewingOverride(override)}
+                                                    className={`absolute left-0 right-0 m-0 block overflow-hidden rounded-lg border px-1.5 py-1 text-start text-[11px] font-semibold leading-tight transition-colors ${
+                                                        blocked
+                                                            ? "border-rose-300 text-rose-700 hover:border-rose-400"
+                                                            : "border-emerald-400 bg-emerald-100 text-emerald-900 hover:bg-emerald-200"
+                                                    }`}
+                                                    style={{ top: `${top + 3}px`, height: `${height - 6}px`, ...(blocked ? blockedHatchStyle : {}) }}
+                                                    title={override.note || (blocked ? "חסום" : "זמינות נוספת")}
+                                                >
+                                                    {blocked ? "חסום" : "זמינות נוספת"}
+                                                </button>
+                                            );
+                                        })}
+
+                                        {dayLessons.map(({ item: lesson, top, height }) => (
+                                            <button
+                                                key={`lesson-${lesson.id}`}
+                                                onClick={() => setViewingLesson(lesson)}
+                                                className={`absolute left-0 right-0 m-0 block overflow-hidden rounded-lg px-1.5 py-1 text-start text-xs leading-tight shadow-sm transition-colors ${lessonStyle(lesson)}`}
+                                                style={{ top: `${top + 3}px`, height: `${height - 6}px` }}
+                                                title={`${lesson.studentFirstName} ${lesson.studentLastName} - ${lesson.subjectName}`}
+                                            >
+                                                <span className="block truncate font-semibold">
+                                                    {lesson.studentFirstName} {lesson.studentLastName}
+                                                </span>
+                                                <span dir="ltr" className="block text-[11px] opacity-90">
+                                                    {lesson.startTime.slice(0, 5)}&ndash;{lesson.endTime.slice(0, 5)}
+                                                </span>
+                                            </button>
+                                        ))}
+                                    </>
+                                );
+                            }}
+                        />
+                    )}
                 </div>
             </main>
 
@@ -329,11 +547,13 @@ function SchedulePage() {
                     lesson={viewingLesson}
                     onClose={() => setViewingLesson(null)}
                     onSaveNotes={handleSaveNotes}
+                    onUpdatePrice={handleUpdatePrice}
                     onComplete={handleCompleteLesson}
                     onEdit={(lesson) => {
                         setLessonDraft(draftForExistingLesson(lesson));
                         setViewingLesson(null);
                     }}
+                    onAddMaterial={(lesson) => navigate(`/teacher/materials?addStudent=${lesson.studentId}&addLesson=${lesson.id}`)}
                     onCancel={handleCancelLesson}
                 />
             )}

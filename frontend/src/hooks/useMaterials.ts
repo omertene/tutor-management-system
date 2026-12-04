@@ -72,11 +72,9 @@ export function useMaterials(role: string) {
         }, 0);
     }
 
-    /* Hard delete, unlike lessons/payments which soft-cancel - so it confirms first */
+    /* Hard delete, unlike lessons/payments which soft-cancel - the row asks for confirmation before calling this */
     async function deleteMaterial(material: Material) {
         setErrorMessage("");
-
-        if (!window.confirm(`למחוק את "${material.title}"? אי אפשר לבטל פעולה זו.`)) return;
 
         const response = await apiFetch(`/teacher/materials/${material.id}`, { method: "DELETE" });
 

@@ -3,6 +3,7 @@ import LoginPage from "./pages/LoginPage";
 import TeacherDashboard from "./pages/TeacherDashboard";
 import StudentDashboard from "./pages/StudentDashboard";
 import RegisterPage from "./pages/RegisterPage";
+import StudentFilePage from "./pages/StudentFilePage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -45,6 +46,15 @@ function App() {
           element={
             <ProtectedRoute requiredRole="TEACHER">
               <RegisterPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/teacher/students/:studentId"
+          element={
+            <ProtectedRoute requiredRole="TEACHER">
+              <StudentFilePage />
             </ProtectedRoute>
           }
         />

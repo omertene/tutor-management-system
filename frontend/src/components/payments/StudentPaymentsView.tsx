@@ -127,7 +127,7 @@ export default function StudentPaymentsView({ payments, ownDebt }: StudentPaymen
                     <div className={cardClass}>
                         <p className="text-sm font-medium text-slate-500">תעריף שיעור</p>
                         <p className="mt-2 text-3xl font-bold text-slate-900">{formatMoney(hourlyRate)}</p>
-                        <p className="mt-4 border-t border-slate-100 pt-3 text-sm text-slate-400">לשיעור (60 דק׳)</p>
+                        <p className="mt-4 border-t border-slate-100 pt-3 text-sm text-slate-400">לשיעור (50 דק׳)</p>
                     </div>
                 )}
             </div>

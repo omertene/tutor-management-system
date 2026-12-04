@@ -3,6 +3,8 @@ import { formatShortDateString } from "../utils/time";
 /* Lesson shape and the small helpers/constants that work with it */
 export type Lesson = {
     id: number;
+    /* only the teacher's endpoint sends it */
+    studentId?: number;
     studentFirstName: string;
     studentLastName: string;
     subjectName: string;

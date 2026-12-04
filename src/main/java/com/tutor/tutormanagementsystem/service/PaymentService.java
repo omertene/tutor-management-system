@@ -1,6 +1,7 @@
 package com.tutor.tutormanagementsystem.service;
 
 import com.tutor.tutormanagementsystem.dto.DebtResponse;
+import com.tutor.tutormanagementsystem.dto.MethodAmount;
 import com.tutor.tutormanagementsystem.dto.MonthlyAmount;
 import com.tutor.tutormanagementsystem.dto.PaymentRequest;
 import com.tutor.tutormanagementsystem.dto.PaymentResponse;
@@ -8,6 +9,7 @@ import com.tutor.tutormanagementsystem.exception.InvalidPaymentAmountException;
 import com.tutor.tutormanagementsystem.exception.InvalidRequestDataException;
 import com.tutor.tutormanagementsystem.exception.PaymentNotFoundException;
 import com.tutor.tutormanagementsystem.model.Payment;
+import com.tutor.tutormanagementsystem.model.PaymentMethod;
 import com.tutor.tutormanagementsystem.model.Student;
 import com.tutor.tutormanagementsystem.repository.PaymentRepository;
 import lombok.RequiredArgsConstructor;
@@ -170,6 +172,16 @@ public class PaymentService {
                         ((Number) row[0]).intValue(),
                         ((Number) row[1]).intValue(),
                         (BigDecimal) row[2]))
+                .toList();
+    }
+
+    /* Income received in a date range, split by payment method - biggest first */
+    public List<MethodAmount> getIncomeByMethodInRange(LocalDate startDate, LocalDate endDate) {
+        return paymentRepository.sumPaymentsByMethodInRange(startDate, endDate).stream()
+                .map(row -> new MethodAmount(
+                        (PaymentMethod) row[0],
+                        (BigDecimal) row[1],
+                        ((Number) row[2]).longValue()))
                 .toList();
     }
 

@@ -4,20 +4,25 @@ import SubjectsSection from "../components/settings/SubjectsSection";
 import PaymentDetailsSection from "../components/settings/PaymentDetailsSection";
 import { teacherLinks } from "../constants/navLinks";
 
-/* Teacher-only config page: the teacher's own account settings plus subject
-   management. Subjects can also be created inline from the booking dropdown
-   on the Lessons page. */
+/* Teacher-only config page: where students send money, the teacher's own login, and the
+   subjects lessons can be booked under (those can also be created inline from the booking
+   dropdown). Two columns on a wide screen so nothing needs a long scroll. */
 function SettingsPage() {
     return (
         <div className="min-h-screen bg-slate-50">
             <NavBar homePath="/teacher" links={teacherLinks} />
 
-            <main className="max-w-6xl mx-auto px-4 py-8">
-                <h1 className="text-2xl font-semibold text-slate-900">הגדרות</h1>
+            <main className="mx-auto max-w-6xl px-4 py-8">
+                <h1 className="text-3xl font-extrabold text-slate-900">הגדרות</h1>
 
-                <AccountSection />
-                <PaymentDetailsSection />
-                <SubjectsSection />
+                <div className="mt-5 grid grid-cols-1 items-start gap-5 lg:grid-cols-[1.35fr_1fr]">
+                    <PaymentDetailsSection />
+
+                    <div className="flex flex-col gap-5">
+                        <AccountSection />
+                        <SubjectsSection />
+                    </div>
+                </div>
             </main>
         </div>
     );

@@ -1,96 +1,121 @@
 import { formatMoney } from "../utils/money";
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import NavBar from "../components/NavBar";
 import AddStudentModal from "../components/AddStudentModal";
-import AddLessonModal from "../components/dashboard/AddLessonModal";
 import UpcomingLessonsPanel from "../components/dashboard/UpcomingLessonsPanel";
 import OutstandingDebtPanel from "../components/dashboard/OutstandingDebtPanel";
 import NeedsCompletionPanel from "../components/dashboard/NeedsCompletionPanel";
+import { dayFullNames, formatTimeOfDay, toDateString } from "../utils/time";
 import { useDashboard } from "../hooks/useDashboard";
 import { teacherLinks } from "../constants/navLinks";
 
-/* minutes -> "1.5" / "2". Separate from utils/time's formatHours, which takes
-   hours, since the "lessons this week" card sums durations in minutes */
-function formatHoursFromMinutes(totalMinutes: number): string {
-    const hours = totalMinutes / 60;
-    return hours % 1 === 0 ? String(hours) : hours.toFixed(1);
+/* "בוקר טוב" / "צהריים טובים" / "ערב טוב" / "לילה טוב" by the hour */
+function greeting(): string {
+    const hour = new Date().getHours();
+    if (hour >= 5 && hour < 12) return "בוקר טוב";
+    if (hour >= 12 && hour < 18) return "צהריים טובים";
+    if (hour >= 18 && hour < 22) return "ערב טוב";
+    return "לילה טוב";
 }
 
-/* The teacher's home page: quick actions, stat cards, and the three dashboard panels */
+/* "היום" / "מחר" / "יום ג׳ 24.11" for the next-lesson card */
+function formatNextLessonWhen(date: string): string {
+    if (date === toDateString(new Date())) return "היום";
+    if (date === toDateString(new Date(Date.now() + 24 * 60 * 60 * 1000))) return "מחר";
+    const d = new Date(`${date}T00:00:00`);
+    return `${dayFullNames[d.getDay()]} ${d.getDate()}.${d.getMonth() + 1}`;
+}
+
+/* The teacher's home page: greeting, quick actions, stat cards and the dashboard panels */
 function TeacherDashboard() {
     const {
         students, errorMessage,
         todaysLessons, tomorrowsLessons, needsCompletionLessons, debts,
-        studentsThisMonthCount, lessonsThisWeekCount, minutesThisWeek, revenueThisMonth,
+        nextLesson, revenueThisMonth, receivedThisMonth,
         refresh, completeLesson, cancelLesson,
     } = useDashboard();
 
     const [showAddStudentModal, setShowAddStudentModal] = useState(false);
-    const [showAddLessonModal, setShowAddLessonModal] = useState(false);
 
-    const actionButtonClass = "px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700 transition-colors";
-    const statCardClass = "bg-white rounded-xl border border-slate-200 shadow-sm px-6 py-4";
+    const primaryButtonClass = "rounded-xl bg-[#1e2a66] px-4 py-2 text-sm font-semibold text-white hover:bg-[#18214f] transition-colors";
+    const secondaryButtonClass = "rounded-xl border border-[#c7cdea] bg-white px-4 py-2 text-sm font-semibold text-[#1e2a66] hover:bg-slate-50 transition-colors";
+    const statCardClass = "rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm";
+
+    const totalDebt = debts.reduce((sum, debt) => sum + Number(debt.debt), 0);
+    /* studentId -> phone, so the debt panel can offer a WhatsApp reminder */
+    const phones: Record<number, string> = {};
+    for (const student of students) {
+        if (student.phone) phones[student.id] = student.phone;
+    }
+
+    const todayLabel = new Date().toLocaleDateString("he-IL", { weekday: "long", day: "numeric", month: "long" });
 
     return (
         <div className="min-h-screen bg-slate-50">
             <NavBar homePath="/teacher" links={teacherLinks} />
 
-            <main className="max-w-6xl mx-auto px-4 py-8">
-                <h1 className="text-2xl font-semibold text-slate-900">לוח בקרה</h1>
-                <p className="text-slate-500 mt-1">סקירה כללית של התלמידים שלך.</p>
-
-                {errorMessage && <p className="text-sm text-red-600 mt-3">{errorMessage}</p>}
-
-                <div className="mt-6 flex flex-wrap gap-3">
-                    <button onClick={() => setShowAddStudentModal(true)} className={actionButtonClass}>
-                        + הוספת תלמיד
-                    </button>
-                    <button onClick={() => setShowAddLessonModal(true)} className={actionButtonClass}>
-                        + הוספת שיעור
-                    </button>
-                </div>
-
-                <div className="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div className={statCardClass}>
-                        <p className="text-sm text-slate-500">הכנסות החודש</p>
-                        <p className="text-2xl font-semibold text-slate-900 mt-1">{formatMoney(revenueThisMonth)}</p>
+            <main className="mx-auto max-w-6xl px-4 py-6">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">{greeting()}</h1>
+                        <p className="text-sm text-slate-500">{todayLabel}</p>
                     </div>
-                    <div className={statCardClass}>
-                        <p className="text-sm text-slate-500">שיעורים השבוע</p>
-                        <p className="text-2xl font-semibold text-slate-900 mt-1">
-                            {lessonsThisWeekCount} <span className="text-base font-normal text-slate-400">&middot; {formatHoursFromMinutes(minutesThisWeek)} שעות</span>
-                        </p>
-                    </div>
-                    <div className={statCardClass}>
-                        <p className="text-sm text-slate-500">תלמידים החודש</p>
-                        <p className="text-2xl font-semibold text-slate-900 mt-1">{studentsThisMonthCount}</p>
+                    <div className="flex flex-wrap gap-2">
+                        <Link to="/teacher/schedule-rules" className={primaryButtonClass}>+ שיעור</Link>
+                        <button onClick={() => setShowAddStudentModal(true)} className={secondaryButtonClass}>+ תלמיד</button>
+                        <Link to="/teacher/payments" className={secondaryButtonClass}>&#8362; רישום תשלום</Link>
                     </div>
                 </div>
 
-                <div className="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-                    <UpcomingLessonsPanel todaysLessons={todaysLessons} tomorrowsLessons={tomorrowsLessons} />
+                {errorMessage && <p className="mt-3 text-sm text-red-600">{errorMessage}</p>}
 
-                    <div className="lg:order-1 flex flex-col gap-6">
-                        <OutstandingDebtPanel debts={debts} />
+                <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-3">
+                    <div className={`${statCardClass} col-span-2 lg:col-span-1`}>
+                        <p className="text-sm text-slate-500">הרווחת החודש</p>
+                        <p className="mt-1 text-2xl font-extrabold text-slate-900">{formatMoney(revenueThisMonth)}</p>
+                        <p className="mt-0.5 text-xs text-slate-500">התקבל החודש: {formatMoney(receivedThisMonth)}</p>
+                    </div>
+                    <div className={statCardClass}>
+                        <p className="text-sm text-slate-500">חובות פתוחים</p>
+                        <p className={`mt-1 text-2xl font-extrabold ${totalDebt > 0 ? "text-amber-700" : "text-slate-900"}`}>{formatMoney(totalDebt)}</p>
+                    </div>
+                    <div className={statCardClass}>
+                        <p className="text-sm text-slate-500">השיעור הבא</p>
+                        {nextLesson ? (
+                            <>
+                                <p className="mt-1 truncate text-lg font-extrabold text-slate-900">
+                                    {nextLesson.studentFirstName} {nextLesson.studentLastName}
+                                </p>
+                                <p className="text-xs text-slate-500">
+                                    {formatNextLessonWhen(nextLesson.date)} &middot;{" "}
+                                    <span dir="ltr" className="inline-block">{formatTimeOfDay(nextLesson.startTime)}</span>
+                                </p>
+                                <Link to={`/teacher/students/${nextLesson.studentId}`} className="mt-1.5 inline-block text-xs font-semibold text-[#3249b0] hover:underline">
+                                    פתח תיק תלמיד &larr;
+                                </Link>
+                            </>
+                        ) : (
+                            <p className="mt-1 text-sm text-slate-500">אין שיעורים קרובים</p>
+                        )}
+                    </div>
+                </div>
+
+                <div className="mt-5 grid grid-cols-1 items-start gap-4 lg:grid-cols-[1.1fr_1fr]">
+                    <div className="flex flex-col gap-4">
                         <NeedsCompletionPanel
                             lessons={needsCompletionLessons}
                             onComplete={completeLesson}
                             onCancel={cancelLesson}
                         />
+                        <OutstandingDebtPanel debts={debts} phones={phones} />
                     </div>
+                    <UpcomingLessonsPanel todaysLessons={todaysLessons} tomorrowsLessons={tomorrowsLessons} />
                 </div>
             </main>
 
             {showAddStudentModal && (
                 <AddStudentModal onClose={() => setShowAddStudentModal(false)} onCreated={refresh} />
-            )}
-
-            {showAddLessonModal && (
-                <AddLessonModal
-                    students={students}
-                    onClose={() => setShowAddLessonModal(false)}
-                    onCreated={refresh}
-                />
             )}
         </div>
     );
