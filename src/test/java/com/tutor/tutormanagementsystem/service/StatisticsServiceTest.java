@@ -213,15 +213,7 @@ class StatisticsServiceTest {
         assertThat(previousMonth.incomeReceived()).isEqualByComparingTo("0");
     }
 
-    /* ---------- cancellations, the comparison period, payment methods ---------- */
-
-    @Test
-    void canceledLessons_comeFromTheLessonServiceForTheChosenRange() {
-        givenLessons(null, List.of(), List.of());
-        when(lessonService.countCanceledLessonsInRange(RANGE_START, RANGE_END, null)).thenReturn(3L);
-
-        assertThat(stats(null).canceledLessons()).isEqualTo(3);
-    }
+    /* ---------- the comparison period, payment methods ---------- */
 
     @Test
     void withoutAComparisonRange_thereIsNoPreviousPeriod() {
@@ -240,8 +232,6 @@ class StatisticsServiceTest {
         when(lessonService.getCompletedLessonsInRange(previousStart, previousEnd, null))
                 .thenReturn(List.of(lesson(dana, "Math", previousStart, 90, "150"), lesson(dana, "Math", previousEnd, 60, "100")));
         when(paymentService.getIncomeReceivedInRange(previousStart, previousEnd)).thenReturn(new BigDecimal("80"));
-        when(lessonService.countCanceledLessonsInRange(RANGE_START, RANGE_END, null)).thenReturn(0L);
-        when(lessonService.countCanceledLessonsInRange(previousStart, previousEnd, null)).thenReturn(1L);
 
         var previous = service.getDashboardStatistics(
                 new DashboardStatisticsRequest(RANGE_START, RANGE_END, null, previousStart, previousEnd)).previousPeriod();
@@ -251,7 +241,6 @@ class StatisticsServiceTest {
         assertThat(previous.totalLessons()).isEqualTo(2);
         assertThat(previous.totalHours()).isEqualTo(2.5);
         assertThat(previous.incomeReceived()).isEqualByComparingTo("80");
-        assertThat(previous.canceledLessons()).isEqualTo(1);
     }
 
     @Test

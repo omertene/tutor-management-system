@@ -1,5 +1,6 @@
 import { formatMoney } from "../utils/money";
 import NavBar from "../components/NavBar";
+import MonthPicker from "../components/statistics/MonthPicker";
 import { MonthlyChartCard, SubjectBreakdownCard } from "../components/statistics/StatisticsCharts";
 import { PaymentMethodsCard, TopStudentsCard } from "../components/statistics/StatisticsTables";
 import { useStatistics } from "../hooks/useStatistics";
@@ -57,10 +58,6 @@ function StatisticsPage() {
     }
 
     const previous = statistics?.previousPeriod ?? null;
-    const planned = statistics ? statistics.totalLessons + statistics.canceledLessons : 0;
-    const cancelRate = planned > 0 && statistics ? Math.round((statistics.canceledLessons / planned) * 100) : null;
-    const previousPlanned = previous ? previous.totalLessons + previous.canceledLessons : 0;
-    const previousCancelRate = previous && previousPlanned > 0 ? Math.round((previous.canceledLessons / previousPlanned) * 100) : null;
     const collectedPct = statistics && Number(statistics.totalRevenue) > 0
         ? Math.round((Number(statistics.incomeReceived) / Number(statistics.totalRevenue)) * 100)
         : null;
@@ -68,9 +65,8 @@ function StatisticsPage() {
     const revenueChange = statistics && previous ? percentChange(Number(statistics.totalRevenue), Number(previous.totalRevenue)) : null;
     const receivedChange = statistics && previous ? percentChange(Number(statistics.incomeReceived), Number(previous.incomeReceived)) : null;
     const hoursDiff = statistics && previous && previous.totalHours > 0 ? Math.round((statistics.totalHours - previous.totalHours) * 10) / 10 : null;
-    const cancelDiff = cancelRate !== null && previousCancelRate !== null ? cancelRate - previousCancelRate : null;
 
-    const isEmpty = statistics !== null && statistics.totalLessons === 0 && statistics.canceledLessons === 0;
+    const isEmpty = statistics !== null && statistics.totalLessons === 0;
 
     return (
         <div className="min-h-screen bg-slate-50">
@@ -84,16 +80,12 @@ function StatisticsPage() {
                     {presets.map((item) => (
                         <button key={item.key} onClick={() => setPreset(item.key)} className={chipClass(preset === item.key)}>{item.label}</button>
                     ))}
-                    <label className={`${chipClass(preset === "custom")} relative cursor-pointer`}>
-                        {preset === "custom" && customMonth ? customMonth.split("-").reverse().join("/") : "חודש מסוים"}
-                        <input
-                            type="month"
-                            value={customMonth}
-                            onChange={(e) => { setCustomMonth(e.target.value); if (e.target.value) setPreset("custom"); }}
-                            className="absolute inset-0 cursor-pointer opacity-0"
-                            aria-label="בחירת חודש"
-                        />
-                    </label>
+                    <MonthPicker
+                        value={customMonth}
+                        selected={preset === "custom"}
+                        onPick={(value) => { setCustomMonth(value); setPreset("custom"); }}
+                        chipClass={chipClass(preset === "custom")}
+                    />
 
                     <select
                         value={subjectId}
@@ -123,24 +115,24 @@ function StatisticsPage() {
                 {statistics && (
                     <>
                         {/* the four KPI cards */}
-                        <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                        <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3">
                             <div className={cardClass}>
-                                <p className="text-sm font-semibold text-slate-500">סך הכנסות</p>
+                                <p className="text-sm font-semibold text-slate-500">שווי שיעורים</p>
                                 <p className="mt-1 text-3xl font-extrabold text-slate-900">{formatMoney(statistics.totalRevenue)}</p>
                                 <div className="mt-1.5 flex flex-wrap items-center gap-2">
                                     {revenueChange !== null && <TrendBadge text={`${revenueChange > 0 ? "+" : ""}${revenueChange}% ${compareLabel}`} direction={directionOf(revenueChange)} />}
                                 </div>
-                                <p className="mt-1 text-xs text-slate-500">הכנסה משיעורים שהושלמו</p>
+                                <p className="mt-1 text-xs text-slate-500">שיעורים שהושלמו בטווח הזה</p>
                             </div>
 
                             <div className={cardClass}>
-                                <p className="text-sm font-semibold text-slate-500">הכנסה שהתקבלה</p>
+                                <p className="text-sm font-semibold text-slate-500">תשלומים שהתקבלו</p>
                                 <p className="mt-1 text-3xl font-extrabold text-slate-900">{formatMoney(statistics.incomeReceived)}</p>
                                 <div className="mt-1.5 flex flex-wrap items-center gap-2">
                                     {receivedChange !== null && <TrendBadge text={`${receivedChange > 0 ? "+" : ""}${receivedChange}% ${compareLabel}`} direction={directionOf(receivedChange)} />}
                                 </div>
                                 <p className="mt-1 text-xs text-slate-500">
-                                    {collectedPct !== null ? `התקבל מול חויב: ${collectedPct}%` : "סכומים ששולמו בפועל"}
+                                    {collectedPct !== null ? `${collectedPct}% משווי השיעורים` : "סכומים ששולמו בפועל"}
                                 </p>
                             </div>
 
@@ -155,16 +147,6 @@ function StatisticsPage() {
                                 <p className="mt-1 text-xs text-slate-500">{statistics.totalLessons === 1 ? "שיעור אחד" : `${statistics.totalLessons} שיעורים`}</p>
                             </div>
 
-                            <div className={cardClass}>
-                                <p className="text-sm font-semibold text-slate-500">שיעורי ביטולים</p>
-                                <p className="mt-1 text-3xl font-extrabold text-slate-900">{cancelRate !== null ? `${cancelRate}%` : "—"}</p>
-                                <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                                    {cancelDiff !== null && <TrendBadge text={`${cancelDiff > 0 ? "+" : ""}${cancelDiff} נק׳ ${compareLabel}`} direction={directionOf(cancelDiff)} invert />}
-                                </div>
-                                <p className="mt-1 text-xs text-slate-500">
-                                    {planned > 0 ? `${statistics.canceledLessons} מתוך ${planned} שיעורים בוטלו` : "אין שיעורים בטווח הזה"}
-                                </p>
-                            </div>
                         </div>
 
                         <div className="mt-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-[1.8fr_1fr]">

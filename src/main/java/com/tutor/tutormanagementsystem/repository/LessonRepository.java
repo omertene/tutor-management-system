@@ -65,15 +65,6 @@ public interface LessonRepository extends JpaRepository<Lesson, Long> {
             @Param("endDate") LocalDate endDate,
             @Param("subjectId") Long subjectId);
 
-    /* how many lessons with this status fall in the range - used for the cancellation rate */
-    @Query("SELECT COUNT(l) FROM Lesson l WHERE l.status = :status AND l.date BETWEEN :startDate AND :endDate " +
-            "AND (:subjectId IS NULL OR l.subject.id = :subjectId)")
-    long countByStatusInRange(
-            @Param("status") LessonStatus status,
-            @Param("startDate") LocalDate startDate,
-            @Param("endDate") LocalDate endDate,
-            @Param("subjectId") Long subjectId);
-
     /* every distinct year that has at least one COMPLETED lesson - populates the
        statistics dashboard's year picker so the teacher can't pick an empty year */
     @Query("SELECT DISTINCT YEAR(l.date) FROM Lesson l WHERE l.status = :status ORDER BY YEAR(l.date) DESC")

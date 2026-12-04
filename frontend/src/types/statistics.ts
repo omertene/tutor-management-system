@@ -32,7 +32,6 @@ export type PeriodSummary = {
     incomeReceived: number;
     totalLessons: number;
     totalHours: number;
-    canceledLessons: number;
 };
 
 /* Money received in the range through one payment method */
@@ -51,7 +50,6 @@ export type DashboardStatistics = {
     monthlyTrend: MonthlyTrend[];
     subjectBreakdown: SubjectPerformance[];
     topStudents: StudentPerformance[];
-    canceledLessons: number;
     /* null when no comparison range was asked for ("all time") */
     previousPeriod: PeriodSummary | null;
     paymentMethods: MethodAmount[];

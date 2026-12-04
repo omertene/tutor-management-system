@@ -8,7 +8,6 @@ public record PeriodSummary(
         BigDecimal totalRevenue,
         BigDecimal incomeReceived,
         long totalLessons,
-        double totalHours,
-        long canceledLessons
+        double totalHours
 ) {
 }

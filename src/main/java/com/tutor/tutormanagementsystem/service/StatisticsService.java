@@ -64,9 +64,6 @@ public class StatisticsService {
         List<StudentPerformance> topStudents = buildTopStudents(lessonsInRange);
         List<MonthlyTrend> monthlyTrend = buildMonthlyTrend(request.subjectId());
 
-        long canceledLessons = lessonService.countCanceledLessonsInRange(
-                request.startDate(), request.endDate(), request.subjectId());
-
         /* the range the cards are compared against (previous month, quarter, ...), when one was asked for */
         PeriodSummary previousPeriod = request.hasComparison()
                 ? summarizePeriod(request.compareStartDate(), request.compareEndDate(), request.subjectId())
@@ -83,7 +80,6 @@ public class StatisticsService {
                 monthlyTrend,
                 subjectBreakdown,
                 topStudents,
-                canceledLessons,
                 previousPeriod,
                 paymentMethods
         );
@@ -96,8 +92,7 @@ public class StatisticsService {
         BigDecimal revenue = lessons.stream().map(Lesson::getPriceAtBooking).reduce(BigDecimal.ZERO, BigDecimal::add);
         double hours = lessons.stream().mapToDouble(lessonService::lessonHours).sum();
         BigDecimal received = paymentService.getIncomeReceivedInRange(start, end);
-        long canceled = lessonService.countCanceledLessonsInRange(start, end, subjectId);
-        return new PeriodSummary(revenue, received, lessons.size(), hours, canceled);
+        return new PeriodSummary(revenue, received, lessons.size(), hours);
     }
 
 

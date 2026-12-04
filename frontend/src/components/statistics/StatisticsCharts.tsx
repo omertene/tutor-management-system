@@ -28,8 +28,8 @@ function TrendTooltip({ active, payload }: { active?: boolean; payload?: Tooltip
     return (
         <div dir="rtl" className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm shadow-md">
             <p className="mb-1 font-bold text-slate-900">{row.label}</p>
-            <p style={{ color: COLORS.billed }} className="font-semibold">הכנסות: {formatMoney(row.billed)}</p>
-            <p className="font-semibold text-cyan-700">הכנסה שהתקבלה: {formatMoney(row.received)}</p>
+            <p style={{ color: COLORS.billed }} className="font-semibold">שווי שיעורים: {formatMoney(row.billed)}</p>
+            <p className="font-semibold text-cyan-700">תשלומים שהתקבלו: {formatMoney(row.received)}</p>
             <p className="mt-1 text-xs text-slate-500">{formatHours(row.hours)} שעות הוראה</p>
         </div>
     );
@@ -54,7 +54,7 @@ export function MonthlyChartCard({ monthlyTrend, subjectFilterActive }: MonthlyC
         <section className={`${cardClass} p-5`}>
             <h2 className="text-base font-extrabold text-slate-900">ביצועים חודשיים (12 החודשים האחרונים)</h2>
             {subjectFilterActive && (
-                <p className="mt-1 text-xs text-slate-400">ההכנסות מסוננות לפי המקצוע שנבחר; ההכנסה שהתקבלה מכסה תמיד את כל המקצועות.</p>
+                <p className="mt-1 text-xs text-slate-400">שווי השיעורים מסונן לפי המקצוע שנבחר; התשלומים שהתקבלו מכסים תמיד את כל המקצועות.</p>
             )}
             <div dir="ltr" className="mt-3">
                 <ResponsiveContainer width="100%" height={280}>
@@ -64,8 +64,8 @@ export function MonthlyChartCard({ monthlyTrend, subjectFilterActive }: MonthlyC
                         <YAxis tick={{ fontSize: 11, fill: COLORS.axis }} />
                         <Tooltip content={<TrendTooltip />} cursor={{ fill: "#f1f5f9" }} />
                         <Legend wrapperStyle={{ fontSize: 12 }} />
-                        <Bar dataKey="billed" name="הכנסות" fill={COLORS.billed} radius={[3, 3, 0, 0]} />
-                        <Bar dataKey="received" name="הכנסה שהתקבלה" fill={COLORS.received} radius={[3, 3, 0, 0]} />
+                        <Bar dataKey="billed" name="שווי שיעורים" fill={COLORS.billed} radius={[3, 3, 0, 0]} />
+                        <Bar dataKey="received" name="תשלומים שהתקבלו" fill={COLORS.received} radius={[3, 3, 0, 0]} />
                     </BarChart>
                 </ResponsiveContainer>
             </div>

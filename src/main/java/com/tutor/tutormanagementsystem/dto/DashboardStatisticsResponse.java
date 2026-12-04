@@ -19,8 +19,6 @@ public record DashboardStatisticsResponse(
 
         // bottom tables
         List<StudentPerformance> topStudents,
-        // lessons canceled in the range (by lesson date) - the cancellation-rate card
-        long canceledLessons,
         // the comparison range's headline numbers; null when no comparison range was asked for
         PeriodSummary previousPeriod,
         // money received in the range, split by payment method

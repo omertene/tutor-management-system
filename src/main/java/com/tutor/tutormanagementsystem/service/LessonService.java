@@ -379,11 +379,6 @@ public class LessonService {
         return lessonRepository.findCompletedInRange(LessonStatus.COMPLETED, startDate, endDate, subjectId);
     }
 
-    /* How many lessons were canceled in a date range (optionally one subject) - the statistics cancellation rate */
-    public long countCanceledLessonsInRange(LocalDate startDate, LocalDate endDate, Long subjectId) {
-        return lessonRepository.countByStatusInRange(LessonStatus.CANCELLED, startDate, endDate, subjectId);
-    }
-
     /* Returns list of years that have at least one completed lesson for UI dropdowns */
     public List<Integer> getYearsWithCompletedLessons() {
         return lessonRepository.findDistinctYearsWithCompletedLessons(LessonStatus.COMPLETED);
