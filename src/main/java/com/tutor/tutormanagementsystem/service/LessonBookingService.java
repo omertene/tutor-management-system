@@ -5,6 +5,7 @@ import com.tutor.tutormanagementsystem.dto.LessonResponse;
 import com.tutor.tutormanagementsystem.dto.ScheduleOverrideRequest;
 import com.tutor.tutormanagementsystem.model.OverrideType;
 import lombok.RequiredArgsConstructor;
+import java.time.LocalDate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,6 +23,12 @@ public class LessonBookingService {
     /* Books a custom lesson by opening an availability slot first and then inserting the lesson */
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public LessonResponse createLessonOutsideHours(LessonRequest request) {
+        /* A date that already passed has nothing left to open for booking - the teacher is just
+           recording the lesson, so it is saved without an availability override */
+        if (request.date().isBefore(LocalDate.now())) {
+            return lessonService.createPastLessonForStudent(request);
+        }
+
         /* Step 1: Open an ADD override slot so AvailabilityService won't reject the lesson */
         scheduleOverrideService.createScheduleOverride(new ScheduleOverrideRequest(
                 request.date(), request.startTime(), request.endTime(),

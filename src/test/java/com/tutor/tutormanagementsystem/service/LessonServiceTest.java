@@ -265,6 +265,18 @@ class LessonServiceTest {
     }
 
     @Test
+    void recordingPastLessonOutsideHours_skipsAvailabilityCheck() {
+        when(studentService.getStudentEntity(STUDENT_ID)).thenReturn(student(STUDENT_ID, "100"));
+        when(subjectService.getSubjectEntity(3L)).thenReturn(subject());
+
+        service.createPastLessonForStudent(new LessonRequest(
+                STUDENT_ID, 3L, LocalDate.now().minusDays(3), LocalTime.of(11, 0), LocalTime.of(12, 0)));
+
+        verify(availabilityService, never()).isTimeAvailable(any(), any(), any());
+        verify(lessonRepository).save(any(Lesson.class));
+    }
+
+    @Test
     void bookingOutsideAvailability_isRejected() {
         when(studentService.getStudentEntity(STUDENT_ID)).thenReturn(student(STUDENT_ID, "100"));
         when(subjectService.getSubjectEntity(3L)).thenReturn(subject());

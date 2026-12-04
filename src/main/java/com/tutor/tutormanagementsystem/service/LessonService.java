@@ -55,7 +55,16 @@ public class LessonService {
     public LessonResponse createLessonForStudent(LessonRequest request) {
         Student student = studentService.getStudentEntity(request.studentId());
 
-        return createLesson(student, request.subjectId(), request.date(), request.startTime(), request.endTime(), request.price());
+        return createLesson(student, request.subjectId(), request.date(), request.startTime(), request.endTime(), request.price(), true);
+    }
+
+    /* Teacher records a lesson that already took place outside her weekly hours: nothing to open
+       for booking anymore, so the availability check is skipped (overlap with another lesson is still refused) */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public LessonResponse createPastLessonForStudent(LessonRequest request) {
+        Student student = studentService.getStudentEntity(request.studentId());
+
+        return createLesson(student, request.subjectId(), request.date(), request.startTime(), request.endTime(), request.price(), false);
     }
 
     /* Student books a lesson for themselves with a minimum 2-hour advance notice check */
@@ -72,7 +81,7 @@ public class LessonService {
 
         LessonResponse response;
         try {
-            response = createLesson(student, request.subjectId(), request.date(), request.startTime(), request.endTime(), null);
+            response = createLesson(student, request.subjectId(), request.date(), request.startTime(), request.endTime(), null, true);
         } catch (SlotNotAvailableException e) {
             /* Don't let a student learn that another student has a lesson booked here -
                "already booked" and "outside working hours" must look identical to them */
@@ -123,7 +132,7 @@ public class LessonService {
     }
 
     /* Core booking logic: validates time, acquires pessimistic lock on date, and saves lesson */
-    private LessonResponse createLesson(Student student, Long subjectId, LocalDate date, LocalTime startTime, LocalTime endTime, BigDecimal price) {
+    private LessonResponse createLesson(Student student, Long subjectId, LocalDate date, LocalTime startTime, LocalTime endTime, BigDecimal price, boolean requireAvailability) {
 
         Subject subject = subjectService.getSubjectEntity(subjectId);
 
@@ -134,7 +143,7 @@ public class LessonService {
         lessonRepository.acquireDateLock(date.toEpochDay());
 
         /* Check if slot is open in tutor's weekly rules and overrides */
-        if (!availabilityService.isTimeAvailable(date, startTime, endTime)) {
+        if (requireAvailability && !availabilityService.isTimeAvailable(date, startTime, endTime)) {
             throw new SlotNotAvailableException("השעה הזו לא פנויה");
         }
 
