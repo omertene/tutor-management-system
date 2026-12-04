@@ -207,7 +207,7 @@ export default function ScheduleRulesModal({ scheduleRules, onRulesChanged, onCl
                             onClick={addRange}
                             className="self-start text-sm text-[#27377d] hover:underline font-medium"
                         >
-                            + Add another time range for {dayOfWeek}
+                            + הוספת טווח שעות נוסף ל{dayName(dayOfWeek)}
                         </button>
                     )}
 
@@ -246,7 +246,7 @@ export default function ScheduleRulesModal({ scheduleRules, onRulesChanged, onCl
                                         .map((rule) => (
                                             <div key={rule.id} className="flex items-center justify-between">
                                                 <span className="text-sm text-slate-900">
-                                                    {formatTime(rule.startTime)} to {formatTime(rule.endTime)}
+                                                    <span dir="ltr" className="inline-block">{formatTime(rule.startTime)} &ndash; {formatTime(rule.endTime)}</span>
                                                 </span>
                                                 <div className="flex items-center gap-2">
                                                     <button
