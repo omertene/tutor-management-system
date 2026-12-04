@@ -234,7 +234,7 @@ export default function TeacherLessonsView({ lessons, canCancel, onComplete, onC
                                                     {/* a completed lesson already counts as income, so cancelling it hides here */}
                                                     {kind === "done" && canCancel(lesson) && (
                                                         <button
-                                                            onClick={() => { setMenuId(null); onCancel(lesson); }}
+                                                            onClick={() => { setMenuId(null); setPriceEditId(null); setConfirmId(lesson.id); }}
                                                             className="block w-full px-4 py-2 text-start text-sm text-rose-600 hover:bg-rose-50"
                                                         >
                                                             ביטול שיעור שהושלם
@@ -279,8 +279,15 @@ export default function TeacherLessonsView({ lessons, canCancel, onComplete, onC
                                 )}
 
                                 {confirmId === lesson.id && (
-                                    <div className="flex w-full items-center gap-2 text-sm text-rose-700">
-                                        לבטל את השיעור?
+                                    <div className="flex w-full flex-wrap items-center gap-2 text-sm text-rose-700">
+                                        {kind === "done" ? (
+                                            <span className="w-full">
+                                                <b className="font-bold">לבטל שיעור שכבר הושלם?</b> השיעור יוסר מהחוב של {lesson.studentFirstName} (בסכום {formatMoney(lesson.priceAtBooking)})
+                                                ומההכנסות של החודש שבו התקיים. אי אפשר לשחזר את זה אחר כך.
+                                            </span>
+                                        ) : (
+                                            <span>לבטל את השיעור?</span>
+                                        )}
                                         <button
                                             onClick={() => { setConfirmId(null); onCancel(lesson); }}
                                             className="rounded-full border border-rose-300 bg-rose-50 px-3.5 py-1 font-semibold hover:bg-rose-100"

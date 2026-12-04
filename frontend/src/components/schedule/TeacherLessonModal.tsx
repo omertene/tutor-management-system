@@ -2,6 +2,7 @@ import { lessonStatusLabels } from "../../types/lesson";
 import { useEffect, useState } from "react";
 import Modal from "../Modal";
 import type { TeacherLesson } from "../../types/schedule";
+import { formatMoney } from "../../utils/money";
 import { hasLessonStarted } from "../../types/lesson";
 
 /* Popup showing details for one of the teacher's lessons, with notes and
@@ -11,17 +12,56 @@ type TeacherLessonModalProps = {
     lesson: TeacherLesson;
     onClose: () => void;
     onSaveNotes: (lessonId: number, notes: string) => Promise<TeacherLesson | null>;
+    onUpdatePrice: (lessonId: number, price: number) => Promise<TeacherLesson | null>;
     onComplete: (lessonId: number) => void;
     onEdit: (lesson: TeacherLesson) => void;
     onCancel: (lessonId: number) => void;
 };
 
 export default function TeacherLessonModal({
-    lesson, onClose, onSaveNotes, onComplete, onEdit, onCancel,
+    lesson, onClose, onSaveNotes, onUpdatePrice, onComplete, onEdit, onCancel,
 }: TeacherLessonModalProps) {
     /* own draft value so typing doesn't update the lesson list every keystroke */
     const [notesDraft, setNotesDraft] = useState(lesson.notes ?? "");
     const [savingNotes, setSavingNotes] = useState(false);
+
+    /* price editing: closed -> typing -> (completed lessons only) a confirm step that explains the effect */
+    const [priceStep, setPriceStep] = useState<"closed" | "typing" | "confirm">("closed");
+    const [priceDraft, setPriceDraft] = useState("");
+    const [priceError, setPriceError] = useState("");
+    const [confirmingCancel, setConfirmingCancel] = useState(false);
+
+    const isCompleted = lesson.status === "COMPLETED";
+    const currentPrice = Number(lesson.priceAtBooking);
+    const newPrice = Number(priceDraft);
+    const difference = newPrice - currentPrice;
+
+    function openPriceEdit() {
+        setPriceDraft(String(currentPrice));
+        setPriceError("");
+        setPriceStep("typing");
+    }
+
+    /* typing -> save right away for a scheduled lesson, or ask to confirm for a completed one */
+    function handlePriceNext() {
+        if (priceDraft.trim() === "" || !Number.isFinite(newPrice) || newPrice < 0) {
+            setPriceError("המחיר חייב להיות מספר, 0 או יותר");
+            return;
+        }
+        if (newPrice === currentPrice) {
+            setPriceStep("closed");
+            return;
+        }
+        setPriceError("");
+        if (isCompleted) setPriceStep("confirm");
+        else handlePriceSave();
+    }
+
+    async function handlePriceSave() {
+        const updated = await onUpdatePrice(lesson.id, newPrice);
+        if (updated) setPriceStep("closed");
+        else setPriceStep("typing");
+    }
 
     /* resync the draft whenever a different lesson (or a freshly saved one) shows */
     useEffect(() => {
@@ -46,6 +86,59 @@ export default function TeacherLessonModal({
                     {lesson.date} &middot; {lesson.startTime.slice(0, 5)}&ndash;{lesson.endTime.slice(0, 5)}
                 </p>
                 <p className="text-sm text-slate-500">סטטוס: {lessonStatusLabels[lesson.status] ?? lesson.status}</p>
+
+                {lesson.status !== "CANCELLED" && (
+                    <div className="mt-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
+                        {priceStep === "closed" && (
+                            <div className="flex items-center justify-between gap-2">
+                                <span className="text-sm text-slate-700">מחיר השיעור: <b className="font-bold text-slate-900">{formatMoney(currentPrice)}</b></span>
+                                <button onClick={openPriceEdit} className="text-sm font-semibold text-[#3249b0] hover:underline">עריכת מחיר</button>
+                            </div>
+                        )}
+                        {priceStep === "typing" && (
+                            <div className="flex flex-col gap-2">
+                                <label className="text-sm font-medium text-slate-700">מחיר השיעור (₪)</label>
+                                <div className="flex items-center gap-2">
+                                    <input
+                                        type="number"
+                                        min="0"
+                                        step="any"
+                                        inputMode="decimal"
+                                        autoFocus
+                                        value={priceDraft}
+                                        onChange={(e) => { setPriceDraft(e.target.value); setPriceError(""); }}
+                                        onKeyDown={(e) => { if (e.key === "Enter") handlePriceNext(); }}
+                                        className="w-32 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#3249b0]"
+                                    />
+                                    <button onClick={handlePriceNext} className="rounded-full bg-[#1e2a66] px-3.5 py-1 text-sm font-semibold text-white hover:bg-[#18214f]">
+                                        {isCompleted ? "המשך" : "שמירה"}
+                                    </button>
+                                    <button onClick={() => setPriceStep("closed")} className="rounded-full border border-slate-200 bg-white px-3.5 py-1 text-sm font-medium text-slate-700 hover:bg-slate-50">
+                                        ביטול
+                                    </button>
+                                </div>
+                                {priceError && <p className="text-sm text-red-600">{priceError}</p>}
+                            </div>
+                        )}
+                        {priceStep === "confirm" && (
+                            <div className="flex flex-col gap-2">
+                                <p className="text-sm font-bold text-amber-800">לשנות מחיר של שיעור שכבר הושלם?</p>
+                                <p className="text-sm text-amber-900">
+                                    המחיר ישתנה מ-{formatMoney(currentPrice)} ל-{formatMoney(newPrice)}. החוב של {lesson.studentFirstName} {difference > 0 ? "יגדל" : "יקטן"} ב-{formatMoney(Math.abs(difference))},
+                                    וגם ההכנסות של החודש שבו התקיים השיעור יתעדכנו בהתאם.
+                                </p>
+                                <div className="flex gap-2">
+                                    <button onClick={handlePriceSave} className="rounded-full bg-[#1e2a66] px-3.5 py-1 text-sm font-semibold text-white hover:bg-[#18214f]">
+                                        כן, לשנות מחיר
+                                    </button>
+                                    <button onClick={() => setPriceStep("typing")} className="rounded-full border border-slate-200 bg-white px-3.5 py-1 text-sm font-medium text-slate-700 hover:bg-slate-50">
+                                        חזרה
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                )}
 
                 {lesson.status !== "CANCELLED" && (
                     <div className="flex flex-col gap-1 mt-2">
@@ -96,19 +189,36 @@ export default function TeacherLessonModal({
 
                 {lesson.status === "COMPLETED" && (
                     <div className="flex flex-col gap-2 mt-2">
-                        <p className="text-xs text-slate-400">
-                            ביטול שיעור שהושלם מסיר אותו מהחוב של התלמיד ומהכנסות החודש.
-                        </p>
-                        <button
-                            onClick={() => {
-                                if (window.confirm("לבטל שיעור שכבר הושלם? הביטול יבטל את ההשפעה שלו על החוב וההכנסות.")) {
-                                    onCancel(lesson.id);
-                                }
-                            }}
-                            className="w-full rounded-lg bg-white border border-red-200 text-red-600 text-sm font-medium py-2.5 hover:bg-red-50 transition-colors"
-                        >
-                            ביטול שיעור
-                        </button>
+                        {!confirmingCancel ? (
+                            <button
+                                onClick={() => setConfirmingCancel(true)}
+                                className="w-full rounded-lg bg-white border border-red-200 text-red-600 text-sm font-medium py-2.5 hover:bg-red-50 transition-colors"
+                            >
+                                ביטול שיעור
+                            </button>
+                        ) : (
+                            <div className="flex flex-col gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-3">
+                                <p className="text-sm font-bold text-rose-800">לבטל שיעור שכבר הושלם?</p>
+                                <p className="text-sm text-rose-900">
+                                    השיעור יוסר מהחוב של {lesson.studentFirstName} (בסכום {formatMoney(currentPrice)}) ומההכנסות של החודש שבו התקיים,
+                                    וכבר לא יופיע כשיעור שהתקיים. אי אפשר לשחזר את זה אחר כך.
+                                </p>
+                                <div className="flex gap-2">
+                                    <button
+                                        onClick={() => onCancel(lesson.id)}
+                                        className="rounded-full bg-rose-600 px-3.5 py-1 text-sm font-semibold text-white hover:bg-rose-700"
+                                    >
+                                        כן, לבטל את השיעור
+                                    </button>
+                                    <button
+                                        onClick={() => setConfirmingCancel(false)}
+                                        className="rounded-full border border-slate-200 bg-white px-3.5 py-1 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                                    >
+                                        חזרה
+                                    </button>
+                                </div>
+                            </div>
+                        )}
                     </div>
                 )}
             </div>

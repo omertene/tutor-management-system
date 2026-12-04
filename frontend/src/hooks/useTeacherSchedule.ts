@@ -161,6 +161,25 @@ export function useTeacherSchedule() {
     }
 
     /* Saves the teacher's private notes on a lesson */
+    /* Sets one lesson's price by hand; returns the updated lesson, or null when it failed */
+    async function updateLessonPrice(lessonId: number, price: number): Promise<TeacherLesson | null> {
+        setErrorMessage("");
+
+        const response = await apiFetch(`/teacher/lessons/${lessonId}/price`, {
+            method: "PATCH",
+            body: JSON.stringify({ price }),
+        });
+
+        if (!response.ok) {
+            setErrorMessage(await readErrorMessage(response, "עדכון המחיר נכשל"));
+            return null;
+        }
+
+        const updated: TeacherLesson = await response.json();
+        setLessons((current) => current.map((lesson) => (lesson.id === updated.id ? updated : lesson)));
+        return updated;
+    }
+
     async function saveNotes(lessonId: number, notes: string): Promise<TeacherLesson | null> {
         setErrorMessage("");
 
@@ -233,7 +252,7 @@ export function useTeacherSchedule() {
         scheduleRules, setScheduleRules, scheduleOverrides, lessons, students, subjects,
         now,
         errorMessage,
-        saveLesson, saveOverride, saveNotes,
+        saveLesson, saveOverride, saveNotes, updateLessonPrice,
         completeLesson, cancelLesson, deleteOverride,
     };
 }

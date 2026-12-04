@@ -55,7 +55,7 @@ function SchedulePage() {
         scheduleRules, setScheduleRules, scheduleOverrides, lessons, students, subjects,
         now,
         errorMessage,
-        saveLesson, saveOverride, saveNotes,
+        saveLesson, saveOverride, saveNotes, updateLessonPrice,
         completeLesson, cancelLesson, deleteOverride,
     } = useTeacherSchedule();
 
@@ -226,6 +226,13 @@ function SchedulePage() {
     }
 
     const phoneWeekLabel = `${weekDates[0].getDate()}.${weekDates[0].getMonth() + 1} – ${weekDates[6].getDate()}.${weekDates[6].getMonth() + 1}`;
+
+    /* Saves a new price and keeps the open modal showing it */
+    async function handleUpdatePrice(lessonId: number, price: number) {
+        const updated = await updateLessonPrice(lessonId, price);
+        if (updated) setViewingLesson(updated);
+        return updated;
+    }
 
     return (
         <div className="min-h-screen bg-slate-50">
@@ -538,6 +545,7 @@ function SchedulePage() {
                     lesson={viewingLesson}
                     onClose={() => setViewingLesson(null)}
                     onSaveNotes={handleSaveNotes}
+                    onUpdatePrice={handleUpdatePrice}
                     onComplete={handleCompleteLesson}
                     onEdit={(lesson) => {
                         setLessonDraft(draftForExistingLesson(lesson));

@@ -97,17 +97,10 @@ export function useLessons(role: string) {
         return false;
     }
 
-    /* Cancels a lesson - confirms first if it was COMPLETED, since that reverses
-       real revenue/debt */
+    /* Cancels a lesson. A COMPLETED one reverses real revenue/debt, so the teacher's
+       screens ask for an explicit confirmation before calling this */
     async function cancelLesson(lesson: Lesson) {
         setErrorMessage("");
-
-        if (lesson.status === "COMPLETED") {
-            const confirmed = window.confirm(
-                "לבטל שיעור שכבר הושלם? הביטול יבטל את ההשפעה שלו על החוב וההכנסות."
-            );
-            if (!confirmed) return;
-        }
 
         const response = await apiFetch(`/lessons/${lesson.id}`, { method: "DELETE" });
 
