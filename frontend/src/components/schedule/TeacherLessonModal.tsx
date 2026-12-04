@@ -34,7 +34,6 @@ export default function TeacherLessonModal({
     const isCompleted = lesson.status === "COMPLETED";
     const currentPrice = Number(lesson.priceAtBooking);
     const newPrice = Number(priceDraft);
-    const difference = newPrice - currentPrice;
 
     function openPriceEdit() {
         setPriceDraft(String(currentPrice));
@@ -124,8 +123,7 @@ export default function TeacherLessonModal({
                             <div className="flex flex-col gap-2">
                                 <p className="text-sm font-bold text-amber-800">לשנות מחיר של שיעור שכבר הושלם?</p>
                                 <p className="text-sm text-amber-900">
-                                    המחיר ישתנה מ-{formatMoney(currentPrice)} ל-{formatMoney(newPrice)}. החוב של {lesson.studentFirstName} {difference > 0 ? "יגדל" : "יקטן"} ב-{formatMoney(Math.abs(difference))},
-                                    וגם ההכנסות של החודש שבו התקיים השיעור יתעדכנו בהתאם.
+                                    שינוי המחיר ישנה גם את החוב של {lesson.studentFirstName} וגם את ההכנסות של החודש שבו התקיים השיעור.
                                 </p>
                                 <div className="flex gap-2">
                                     <button onClick={handlePriceSave} className="rounded-full bg-[#1e2a66] px-3.5 py-1 text-sm font-semibold text-white hover:bg-[#18214f]">
@@ -200,8 +198,7 @@ export default function TeacherLessonModal({
                             <div className="flex flex-col gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-3">
                                 <p className="text-sm font-bold text-rose-800">לבטל שיעור שכבר הושלם?</p>
                                 <p className="text-sm text-rose-900">
-                                    השיעור יוסר מהחוב של {lesson.studentFirstName} (בסכום {formatMoney(currentPrice)}) ומההכנסות של החודש שבו התקיים,
-                                    וכבר לא יופיע כשיעור שהתקיים. אי אפשר לשחזר את זה אחר כך.
+                                    הביטול ישנה גם את החוב של {lesson.studentFirstName} וגם את ההכנסות של החודש שבו התקיים השיעור. אי אפשר לשחזר את זה אחר כך.
                                 </p>
                                 <div className="flex gap-2">
                                     <button

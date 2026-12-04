@@ -56,18 +56,27 @@ export default function TeacherLessonsView({ lessons, canCancel, onComplete, onC
     /* the lesson whose price is being edited in its row, and the typed value */
     const [priceEditId, setPriceEditId] = useState<number | null>(null);
     const [priceDraft, setPriceDraft] = useState("");
+    /* a completed lesson asks for a second, explained confirmation before its price changes */
+    const [priceConfirming, setPriceConfirming] = useState(false);
 
     function startPriceEdit(lesson: Lesson) {
         setMenuId(null);
         setConfirmId(null);
         setPriceDraft(String(Number(lesson.priceAtBooking)));
+        setPriceConfirming(false);
         setPriceEditId(lesson.id);
     }
 
-    async function savePrice(lesson: Lesson) {
+    /* "next" validates; a completed lesson then shows the confirmation, any other saves at once */
+    async function savePrice(lesson: Lesson, confirmed = false) {
         const value = Number(priceDraft);
         if (priceDraft.trim() === "" || !Number.isFinite(value) || value < 0) return;
+        if (lesson.status === "COMPLETED" && !confirmed) {
+            setPriceConfirming(true);
+            return;
+        }
         if (await onUpdatePrice(lesson.id, value)) setPriceEditId(null);
+        setPriceConfirming(false);
     }
 
     useEffect(() => {
@@ -258,22 +267,42 @@ export default function TeacherLessonsView({ lessons, canCancel, onComplete, onC
                                             value={priceDraft}
                                             onChange={(e) => setPriceDraft(e.target.value)}
                                             onKeyDown={(e) => { if (e.key === "Enter") savePrice(lesson); }}
+                                            disabled={priceConfirming}
                                             className="w-28 rounded-xl border border-slate-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#3249b0]"
                                         />
-                                        <button
-                                            onClick={() => savePrice(lesson)}
-                                            className="rounded-full bg-[#1e2a66] px-3.5 py-1 font-semibold text-white hover:bg-[#18214f]"
-                                        >
-                                            שמירה
-                                        </button>
-                                        <button
-                                            onClick={() => setPriceEditId(null)}
-                                            className="rounded-full border border-slate-200 bg-white px-3.5 py-1 font-medium text-slate-700 hover:bg-slate-50"
-                                        >
-                                            ביטול
-                                        </button>
-                                        {kind === "done" && (
-                                            <span className="text-xs text-slate-500">השיעור כבר הושלם, אז החוב וההכנסות יתעדכנו.</span>
+                                        {priceConfirming ? (
+                                            <>
+                                                <span className="w-full text-amber-900">
+                                                    <b className="font-bold">לשנות מחיר של שיעור שכבר הושלם?</b> זה ישנה גם את החוב של {lesson.studentFirstName} וגם את ההכנסות של החודש שבו התקיים השיעור.
+                                                </span>
+                                                <button
+                                                    onClick={() => savePrice(lesson, true)}
+                                                    className="rounded-full bg-[#1e2a66] px-3.5 py-1 font-semibold text-white hover:bg-[#18214f]"
+                                                >
+                                                    כן, לשנות מחיר
+                                                </button>
+                                                <button
+                                                    onClick={() => setPriceConfirming(false)}
+                                                    className="rounded-full border border-slate-200 bg-white px-3.5 py-1 font-medium text-slate-700 hover:bg-slate-50"
+                                                >
+                                                    חזרה
+                                                </button>
+                                            </>
+                                        ) : (
+                                            <>
+                                                <button
+                                                    onClick={() => savePrice(lesson)}
+                                                    className="rounded-full bg-[#1e2a66] px-3.5 py-1 font-semibold text-white hover:bg-[#18214f]"
+                                                >
+                                                    {kind === "done" ? "המשך" : "שמירה"}
+                                                </button>
+                                                <button
+                                                    onClick={() => setPriceEditId(null)}
+                                                    className="rounded-full border border-slate-200 bg-white px-3.5 py-1 font-medium text-slate-700 hover:bg-slate-50"
+                                                >
+                                                    ביטול
+                                                </button>
+                                            </>
                                         )}
                                     </div>
                                 )}
@@ -282,8 +311,7 @@ export default function TeacherLessonsView({ lessons, canCancel, onComplete, onC
                                     <div className="flex w-full flex-wrap items-center gap-2 text-sm text-rose-700">
                                         {kind === "done" ? (
                                             <span className="w-full">
-                                                <b className="font-bold">לבטל שיעור שכבר הושלם?</b> השיעור יוסר מהחוב של {lesson.studentFirstName} (בסכום {formatMoney(lesson.priceAtBooking)})
-                                                ומההכנסות של החודש שבו התקיים. אי אפשר לשחזר את זה אחר כך.
+                                                <b className="font-bold">לבטל שיעור שכבר הושלם?</b> הביטול ישנה גם את החוב של {lesson.studentFirstName} וגם את ההכנסות של החודש שבו התקיים השיעור. אי אפשר לשחזר את זה אחר כך.
                                             </span>
                                         ) : (
                                             <span>לבטל את השיעור?</span>
