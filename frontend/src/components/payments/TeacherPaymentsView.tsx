@@ -17,7 +17,7 @@ import { monthNames, todayDateString } from "../../utils/time";
 
 const PAYMENTS_PER_PAGE = 10;
 
-type Tab = "debts" | "history";
+type Tab = "debts" | "all" | "history";
 
 type TeacherPaymentsViewProps = {
     payments: Payment[];
@@ -115,9 +115,11 @@ export default function TeacherPaymentsView({ payments, students, debts, onCreat
     const query = search.trim().toLowerCase();
 
     const balanceRows = debts
-        .filter((d) => d.debt > 0)
+        .filter((d) => tab === "all" || d.debt > 0)
         .filter((d) => !query || `${d.studentFirstName} ${d.studentLastName}`.toLowerCase().includes(query))
-        .sort((a, b) => b.debt - a.debt);
+        .sort((a, b) => tab === "all"
+            ? `${a.studentFirstName} ${a.studentLastName}`.localeCompare(`${b.studentFirstName} ${b.studentLastName}`, "he")
+            : b.debt - a.debt);
 
     function reminderLink(d: Debt): string | null {
         const phone = phoneByStudent.get(d.studentId);
@@ -153,53 +155,6 @@ export default function TeacherPaymentsView({ payments, students, debts, onCreat
                 <p className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-medium text-emerald-800">{notice}</p>
             )}
 
-            {/* record payment - the screen's main action, so it sits first */}
-            <section ref={formRef} className={`${cardClass} mt-5 p-5 transition-shadow ${flash ? "ring-4 ring-[#1e2a66]/20" : ""}`}>
-                <h2 className="text-base font-extrabold text-slate-900">רישום תשלום</h2>
-                <div className="mt-4 grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1fr_1.4fr_auto]">
-                    <div className="flex flex-col gap-1">
-                        <div className="flex min-h-5 items-center justify-between gap-2">
-                            <label className={labelClass}>תלמיד *</label>
-                            {chosenDebt && chosenDebt.debt > 0 && (
-                                <span className="flex items-center gap-1.5">
-                                    <span className="rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[11px] font-bold text-rose-700">חוב: {formatMoney(chosenDebt.debt)}</span>
-                                    <button type="button" onClick={() => setAmount(String(chosenDebt.debt))} className="text-[11px] font-semibold text-[#3249b0] hover:underline">
-                                        מילוי סכום החוב
-                                    </button>
-                                </span>
-                            )}
-                            {chosenDebt && chosenDebt.debt < 0 && (
-                                <span className="rounded-full border border-[#c7cdea] bg-[#eef1f8] px-2 py-0.5 text-[11px] font-bold text-[#1e2a66]">יתרת זכות: {formatMoney(Math.abs(chosenDebt.debt))}</span>
-                            )}
-                        </div>
-                        <StudentPicker students={students} value={studentId} onChange={(id) => { setStudentId(id); setNotice(""); }} />
-                    </div>
-                    <div className="flex flex-col gap-1">
-                        <label className={labelClass}>סכום (₪) *</label>
-                        <input type="number" min="1" placeholder="לדוגמה: 150" value={amount} onChange={(e) => setAmount(e.target.value)} className={inputClass} />
-                    </div>
-                    <div className="flex flex-col gap-1">
-                        <label className={labelClass}>תאריך קבלה *</label>
-                        <input type="date" value={paymentDate} onChange={(e) => setPaymentDate(e.target.value)} className={inputClass} />
-                    </div>
-                    <div className="flex flex-col gap-1">
-                        <label className={labelClass}>אמצעי תשלום</label>
-                        <select value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)} className={inputClass}>
-                            {Object.entries(methodLabels).map(([value, label]) => (
-                                <option key={value} value={value}>{label}</option>
-                            ))}
-                        </select>
-                    </div>
-                    <div className="flex flex-col gap-1">
-                        <label className={labelClass}>הערות (אופציונלי)</label>
-                        <input placeholder="הערה..." value={notes} onChange={(e) => setNotes(e.target.value)} className={inputClass} />
-                    </div>
-                    <button onClick={handleSubmit} disabled={!studentId || !amount || !paymentDate} className={primaryButtonClass}>
-                        רישום תשלום
-                    </button>
-                </div>
-            </section>
-
             {/* summary */}
             <section className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-2">
                 <div className={`${cardClass} px-5 py-4`}>
@@ -214,7 +169,59 @@ export default function TeacherPaymentsView({ payments, students, debts, onCreat
                 </div>
             </section>
 
-            {/* one list: debts or history */}
+            {/* record payment - the screen's main action, right under the summary */}
+            <section ref={formRef} className={`${cardClass} mt-4 p-5 transition-shadow ${flash ? "ring-4 ring-[#1e2a66]/20" : ""}`}>
+                <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-100 pb-3">
+                    <h2 className="text-lg font-extrabold text-slate-900">רישום תשלום חדש</h2>
+                    <p className="text-xs text-slate-400">היתרה והמדדים מתעדכנים מיד עם הרישום</p>
+                </div>
+                <div className="mt-4 grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
+                    <div className="flex flex-col gap-1">
+                        <div className="flex min-h-5 items-center justify-between gap-2">
+                            <label className={labelClass}>תלמיד *</label>
+                            {chosenDebt && chosenDebt.debt > 0 && (
+                                <span className="flex items-center gap-1.5">
+                                    <span className="rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[11px] font-bold text-rose-700">חוב: {formatMoney(chosenDebt.debt)}</span>
+                                    <button type="button" onClick={() => setAmount(String(chosenDebt.debt))} className="text-[11px] font-semibold text-[#3249b0] hover:underline">
+                                        מלא סכום חוב
+                                    </button>
+                                </span>
+                            )}
+                            {chosenDebt && chosenDebt.debt < 0 && (
+                                <span className="rounded-full border border-[#c7cdea] bg-[#eef1f8] px-2 py-0.5 text-[11px] font-bold text-[#1e2a66]">יתרת זכות: {formatMoney(Math.abs(chosenDebt.debt))}</span>
+                            )}
+                        </div>
+                        <StudentPicker students={students} value={studentId} onChange={(id) => { setStudentId(id); setNotice(""); }} />
+                    </div>
+                    <div className="flex flex-col gap-1">
+                        <div className="flex min-h-5 items-center"><label className={labelClass}>סכום (₪) *</label></div>
+                        <input type="number" min="1" placeholder="לדוגמה: 150" value={amount} onChange={(e) => setAmount(e.target.value)} className={inputClass} />
+                    </div>
+                    <div className="flex flex-col gap-1">
+                        <label className={labelClass}>תאריך קבלה *</label>
+                        <input type="date" value={paymentDate} onChange={(e) => setPaymentDate(e.target.value)} className={inputClass} />
+                    </div>
+                    <div className="flex flex-col gap-1">
+                        <label className={labelClass}>אמצעי תשלום</label>
+                        <select value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)} className={inputClass}>
+                            {Object.entries(methodLabels).map(([value, label]) => (
+                                <option key={value} value={value}>{label}</option>
+                            ))}
+                        </select>
+                    </div>
+                    <div className="flex flex-col gap-1 sm:col-span-2">
+                        <label className={labelClass}>הערות (אופציונלי)</label>
+                        <div className="flex flex-col gap-3 sm:flex-row">
+                            <input placeholder="הערה..." value={notes} onChange={(e) => setNotes(e.target.value)} className={`${inputClass} sm:flex-1`} />
+                            <button onClick={handleSubmit} disabled={!studentId || !amount || !paymentDate} className={primaryButtonClass}>
+                                רישום תשלום
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            {/* one list: debts, all students or history */}
             <section className={`${cardClass} mt-4 overflow-hidden`}>
                 <div className="border-b border-slate-200 px-5 py-4">
                     <div className="flex flex-wrap items-center gap-3">
@@ -247,6 +254,9 @@ export default function TeacherPaymentsView({ payments, students, debts, onCreat
                             <button onClick={() => setTab("debts")} className={tabClass(tab === "debts")}>
                                 חובות<span className={`ms-1.5 ${tab === "debts" ? "text-white/70" : "text-slate-400"}`}>{owing.length}</span>
                             </button>
+                            <button onClick={() => setTab("all")} className={tabClass(tab === "all")}>
+                                כל התלמידים<span className={`ms-1.5 ${tab === "all" ? "text-white/70" : "text-slate-400"}`}>{debts.length}</span>
+                            </button>
                             <button onClick={() => setTab("history")} className={tabClass(tab === "history")}>
                                 היסטוריית תשלומים<span className={`ms-1.5 ${tab === "history" ? "text-white/70" : "text-slate-400"}`}>{payments.length}</span>
                             </button>
@@ -254,7 +264,7 @@ export default function TeacherPaymentsView({ payments, students, debts, onCreat
                     </div>
                 </div>
 
-                {tab === "debts" && (
+                {tab !== "history" && (
                     <>
                         <div className="hidden grid-cols-[1.3fr_1fr_1fr_1.2fr_1.8fr] gap-4 border-b border-slate-100 bg-slate-50 px-5 py-2.5 text-xs font-semibold text-slate-500 md:grid">
                             <span>תלמיד</span><span>חויב</span><span>שולם</span><span>יתרה</span><span className="text-end">פעולות</span>
@@ -262,7 +272,7 @@ export default function TeacherPaymentsView({ payments, students, debts, onCreat
                         <div className="divide-y divide-slate-100">
                             {balanceRows.length === 0 && (
                                 <p className="px-4 py-10 text-center text-sm text-slate-500">
-                                    {query ? "לא נמצאו תלמידים." : "אין חובות פתוחים."}
+                                    {query ? "לא נמצאו תלמידים." : tab === "all" ? "אין תלמידים עדיין." : "אין חובות פתוחים."}
                                 </p>
                             )}
                             {balanceRows.map((d) => {
