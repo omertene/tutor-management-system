@@ -3,6 +3,7 @@ package com.tutor.tutormanagementsystem.service;
 import com.tutor.tutormanagementsystem.dto.DashboardStatisticsRequest;
 import com.tutor.tutormanagementsystem.dto.DashboardStatisticsResponse;
 import com.tutor.tutormanagementsystem.dto.MonthlyAmount;
+import com.tutor.tutormanagementsystem.dto.PeriodSummary;
 import com.tutor.tutormanagementsystem.dto.MonthlyTrend;
 import com.tutor.tutormanagementsystem.dto.StudentPerformance;
 import com.tutor.tutormanagementsystem.dto.SubjectPerformance;
@@ -63,6 +64,16 @@ public class StatisticsService {
         List<StudentPerformance> topStudents = buildTopStudents(lessonsInRange);
         List<MonthlyTrend> monthlyTrend = buildMonthlyTrend(request.subjectId());
 
+        long canceledLessons = lessonService.countCanceledLessonsInRange(
+                request.startDate(), request.endDate(), request.subjectId());
+
+        /* the range the cards are compared against (previous month, quarter, ...), when one was asked for */
+        PeriodSummary previousPeriod = request.hasComparison()
+                ? summarizePeriod(request.compareStartDate(), request.compareEndDate(), request.subjectId())
+                : null;
+
+        var paymentMethods = paymentService.getIncomeByMethodInRange(request.startDate(), request.endDate());
+
         return new DashboardStatisticsResponse(
                 totalRevenue,
                 incomeReceived,
@@ -71,8 +82,22 @@ public class StatisticsService {
                 effectiveHourlyRate,
                 monthlyTrend,
                 subjectBreakdown,
-                topStudents
+                topStudents,
+                canceledLessons,
+                previousPeriod,
+                paymentMethods
         );
+    }
+
+
+    /* The headline numbers for one period - the same figures as the KPI cards, for the comparison badges */
+    private PeriodSummary summarizePeriod(java.time.LocalDate start, java.time.LocalDate end, Long subjectId) {
+        List<Lesson> lessons = lessonService.getCompletedLessonsInRange(start, end, subjectId);
+        BigDecimal revenue = lessons.stream().map(Lesson::getPriceAtBooking).reduce(BigDecimal.ZERO, BigDecimal::add);
+        double hours = lessons.stream().mapToDouble(lessonService::lessonHours).sum();
+        BigDecimal received = paymentService.getIncomeReceivedInRange(start, end);
+        long canceled = lessonService.countCanceledLessonsInRange(start, end, subjectId);
+        return new PeriodSummary(revenue, received, lessons.size(), hours, canceled);
     }
 
 

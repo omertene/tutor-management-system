@@ -38,4 +38,10 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
             "WHERE p.paymentDate BETWEEN :startDate AND :endDate AND p.cancelled = false " +
             "GROUP BY YEAR(p.paymentDate), MONTH(p.paymentDate) ORDER BY YEAR(p.paymentDate), MONTH(p.paymentDate)")
     List<Object[]> sumPaymentsByPaymentDateGroupedByMonth(@Param("startDate") LocalDate startDate, @Param("endDate") LocalDate endDate);
+
+    /* income received in the range split by payment method (method, total, count) */
+    @Query("SELECT p.method, COALESCE(SUM(p.amount), 0), COUNT(p) FROM Payment p " +
+            "WHERE p.paymentDate BETWEEN :startDate AND :endDate AND p.cancelled = false " +
+            "GROUP BY p.method ORDER BY SUM(p.amount) DESC")
+    List<Object[]> sumPaymentsByMethodInRange(@Param("startDate") LocalDate startDate, @Param("endDate") LocalDate endDate);
 }

@@ -30,9 +30,11 @@ public class StatisticsController {
     public ResponseEntity<DashboardStatisticsResponse> getDashboardStatistics(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
-            @RequestParam(required = false) Long subjectId) {
+            @RequestParam(required = false) Long subjectId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate compareStartDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate compareEndDate) {
         return ResponseEntity.ok(statisticsService.getDashboardStatistics(
-                new DashboardStatisticsRequest(startDate, endDate, subjectId)));
+                new DashboardStatisticsRequest(startDate, endDate, subjectId, compareStartDate, compareEndDate)));
     }
 
     /* every year that has at least one completed lesson - populates the dashboard's
