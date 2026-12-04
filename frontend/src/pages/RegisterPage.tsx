@@ -1,12 +1,16 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import NavBar from "../components/NavBar";
+import ListPager from "../components/ListPager";
+import { usePagination } from "../hooks/usePagination";
 import AddStudentModal from "../components/AddStudentModal";
 import StudentRow from "../components/students/StudentRow";
 import CredentialsModal from "../components/students/CredentialsModal";
 import { useStudents } from "../hooks/useStudents";
 import { teacherLinks } from "../constants/navLinks";
 import type { Student } from "../types";
+
+const STUDENTS_PER_PAGE = 10;
 
 /* The teacher's student roster page - search, filter active/inactive, add a
    student, and open a row's edit or credentials */
@@ -54,6 +58,21 @@ function RegisterPage() {
             .toLowerCase()
             .includes(query);
     });
+
+    const { page, totalPages, visibleItems, setPage } = usePagination(
+        filteredStudents, STUDENTS_PER_PAGE, `${query}|${tagFilter}|${showingInactive}`
+    );
+
+    /* arriving with ?edit=ID: jump to the page that holds that student's row */
+    const jumpedToEdit = useRef(false);
+    useEffect(() => {
+        if (editId === null || jumpedToEdit.current) return;
+        const index = filteredStudents.findIndex((s) => s.id === editId);
+        if (index >= 0) {
+            jumpedToEdit.current = true;
+            setPage(Math.floor(index / STUDENTS_PER_PAGE) + 1);
+        }
+    }, [editId, filteredStudents, setPage]);
 
     /* The active / inactive segmented switch */
     function segmentClass(selected: boolean) {
@@ -127,7 +146,7 @@ function RegisterPage() {
                             <p className="px-4 py-8 text-center text-sm text-slate-500">לא נמצאו תלמידים מתאימים.</p>
                         )}
 
-                        {filteredStudents.map((student) => (
+                        {visibleItems.map((student) => (
                             <StudentRow
                                 key={student.id}
                                 student={student}
@@ -141,6 +160,9 @@ function RegisterPage() {
                         ))}
                     </div>
                 </div>
+                {filteredStudents.length > STUDENTS_PER_PAGE && (
+                    <ListPager page={page} totalPages={totalPages} totalItems={filteredStudents.length} perPage={STUDENTS_PER_PAGE} onChange={setPage} />
+                )}
             </main>
 
             {showAddStudentModal && (

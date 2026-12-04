@@ -138,6 +138,8 @@ export default function TeacherPaymentsView({ payments, students, debts, onCreat
         .filter((p) => !query || `${p.studentFirstName} ${p.studentLastName}`.toLowerCase().includes(query))
         .sort((a, b) => dateOf(b).localeCompare(dateOf(a)) || b.createdAt.localeCompare(a.createdAt));
 
+    const balancePager = usePagination(balanceRows, PAYMENTS_PER_PAGE, `${query}|${tab}`);
+
     const { page, totalPages, visibleItems, setPage } = usePagination(
         history, PAYMENTS_PER_PAGE, `${search}|${methodFilter}|${monthFilter}`
     );
@@ -278,7 +280,7 @@ export default function TeacherPaymentsView({ payments, students, debts, onCreat
                                     {query ? "לא נמצאו תלמידים." : tab === "all" ? "אין תלמידים עדיין." : "אין חובות פתוחים."}
                                 </p>
                             )}
-                            {balanceRows.map((d) => {
+                            {balancePager.visibleItems.map((d) => {
                                 const reminder = d.debt > 0 ? reminderLink(d) : null;
                                 return (
                                     <div key={d.studentId} className="grid grid-cols-2 items-center gap-x-4 gap-y-2 px-5 py-3.5 md:grid-cols-[1.3fr_1fr_1fr_1.2fr_1.8fr]">
@@ -339,6 +341,16 @@ export default function TeacherPaymentsView({ payments, students, debts, onCreat
                     </>
                 )}
             </section>
+
+            {tab !== "history" && balanceRows.length > PAYMENTS_PER_PAGE && (
+                <ListPager
+                    page={balancePager.page}
+                    totalPages={balancePager.totalPages}
+                    totalItems={balanceRows.length}
+                    perPage={PAYMENTS_PER_PAGE}
+                    onChange={balancePager.setPage}
+                />
+            )}
 
             {tab === "history" && history.length > PAYMENTS_PER_PAGE && (
                 <ListPager page={page} totalPages={totalPages} totalItems={history.length} perPage={PAYMENTS_PER_PAGE} onChange={setPage} />

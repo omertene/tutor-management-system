@@ -2,7 +2,9 @@ import { Link, useParams } from "react-router-dom";
 import NavBar from "../components/NavBar";
 import SubjectChip from "../components/SubjectChip";
 import { MaterialTypeIcon } from "../components/materials/MaterialTypeIcon";
+import PanelPager from "../components/dashboard/PanelPager";
 import { useStudentFile } from "../hooks/useStudentFile";
+import { usePagination } from "../hooks/usePagination";
 import { hasLessonStarted } from "../types/lesson";
 import type { Lesson } from "../types/lesson";
 import { materialTypeLabels, typeStyles } from "../types/material";
@@ -16,6 +18,9 @@ import { relativeDayLabel, shortLessonDate } from "../utils/lessonDates";
 
 /* The teacher's file on one student: who they are, what they owe, their lessons, payments and
    materials in one place, with the quick actions that belong to a student. */
+
+const LESSONS_PER_PAGE = 6;
+const SMALL_LIST_PER_PAGE = 5;
 
 const cardClass = "rounded-2xl border border-slate-200 bg-white shadow-sm";
 const actionButton =
@@ -40,10 +45,14 @@ export default function StudentFilePage() {
     const completedCount = live.filter((l) => l.status === "COMPLETED").length;
     const nextLesson = upcoming[0];
 
-    const recentPayments = [...payments]
-        .sort((a, b) => (b.paymentDate ?? b.createdAt).localeCompare(a.paymentDate ?? a.createdAt))
-        .slice(0, 5);
-    const recentMaterials = [...materials].sort((a, b) => b.uploadedAt.localeCompare(a.uploadedAt)).slice(0, 5);
+    /* one list: what is coming first, then what already happened (newest first) */
+    const lessonList = [...upcoming, ...earlier];
+    const sortedPayments = [...payments].sort((a, b) => (b.paymentDate ?? b.createdAt).localeCompare(a.paymentDate ?? a.createdAt));
+    const sortedMaterials = [...materials].sort((a, b) => b.uploadedAt.localeCompare(a.uploadedAt));
+
+    const lessonPager = usePagination(lessonList, LESSONS_PER_PAGE);
+    const paymentPager = usePagination(sortedPayments, SMALL_LIST_PER_PAGE);
+    const materialPager = usePagination(sortedMaterials, SMALL_LIST_PER_PAGE);
 
     const balance = debt ? Number(debt.debt) : 0;
 
@@ -156,15 +165,21 @@ export default function StudentFilePage() {
                                     <h2 className="text-base font-extrabold text-slate-900">שיעורים</h2>
                                     <Link to="/teacher/lessons" className="text-xs font-semibold text-[#3249b0] hover:underline">לכל השיעורים</Link>
                                 </div>
-                                {upcoming.length === 0 && earlier.length === 0 && <p className="px-5 py-8 text-center text-sm text-slate-500">אין שיעורים עדיין.</p>}
-                                {upcoming.length > 0 && <p className="bg-slate-50 px-5 py-1.5 text-xs font-semibold text-slate-500">קרובים</p>}
-                                <div className="divide-y divide-slate-100">
-                                    {upcoming.slice(0, 3).map((lesson) => <LessonLine key={lesson.id} lesson={lesson} />)}
-                                </div>
-                                {earlier.length > 0 && <p className="bg-slate-50 px-5 py-1.5 text-xs font-semibold text-slate-500">אחרונים</p>}
-                                <div className="divide-y divide-slate-100">
-                                    {earlier.slice(0, 6).map((lesson) => <LessonLine key={lesson.id} lesson={lesson} />)}
-                                </div>
+                                {lessonList.length === 0 && <p className="px-5 py-8 text-center text-sm text-slate-500">אין שיעורים עדיין.</p>}
+                                {lessonPager.visibleItems.map((lesson, index) => {
+                                    const isUpcoming = upcoming.includes(lesson);
+                                    const prev = lessonPager.visibleItems[index - 1];
+                                    const showHeading = index === 0 || upcoming.includes(prev) !== isUpcoming;
+                                    return (
+                                        <div key={lesson.id}>
+                                            {showHeading && <p className="bg-slate-50 px-5 py-1.5 text-xs font-semibold text-slate-500">{isUpcoming ? "קרובים" : "אחרונים"}</p>}
+                                            <div className="border-t border-slate-100 first:border-t-0"><LessonLine lesson={lesson} /></div>
+                                        </div>
+                                    );
+                                })}
+                                {lessonList.length > LESSONS_PER_PAGE && (
+                                    <PanelPager page={lessonPager.page - 1} totalPages={lessonPager.totalPages} onChange={(p) => lessonPager.setPage(p + 1)} />
+                                )}
                             </section>
 
                             {/* payments */}
@@ -176,9 +191,9 @@ export default function StudentFilePage() {
                                     </h2>
                                     <Link to={`/teacher/payments?student=${student.id}`} className="text-xs font-semibold text-[#3249b0] hover:underline">רישום תשלום</Link>
                                 </div>
-                                {recentPayments.length === 0 && <p className="px-5 py-8 text-center text-sm text-slate-500">אין תשלומים עדיין.</p>}
+                                {sortedPayments.length === 0 && <p className="px-5 py-8 text-center text-sm text-slate-500">אין תשלומים עדיין.</p>}
                                 <div className="divide-y divide-slate-100">
-                                    {recentPayments.map((payment) => (
+                                    {paymentPager.visibleItems.map((payment) => (
                                         <div key={payment.id} className="flex items-center justify-between gap-3 px-5 py-3">
                                             <div>
                                                 <p className="text-sm font-bold text-emerald-700">{formatMoney(payment.amount)}</p>
@@ -188,6 +203,9 @@ export default function StudentFilePage() {
                                         </div>
                                     ))}
                                 </div>
+                                {sortedPayments.length > SMALL_LIST_PER_PAGE && (
+                                    <PanelPager page={paymentPager.page - 1} totalPages={paymentPager.totalPages} onChange={(p) => paymentPager.setPage(p + 1)} />
+                                )}
                             </section>
                         </div>
 
@@ -197,9 +215,9 @@ export default function StudentFilePage() {
                                 <h2 className="text-base font-extrabold text-slate-900">חומרי לימוד</h2>
                                 <Link to={`/teacher/materials?addStudent=${student.id}`} className="text-xs font-semibold text-[#3249b0] hover:underline">הוספת חומר</Link>
                             </div>
-                            {recentMaterials.length === 0 && <p className="px-5 py-8 text-center text-sm text-slate-500">אין חומרי לימוד עדיין.</p>}
+                            {sortedMaterials.length === 0 && <p className="px-5 py-8 text-center text-sm text-slate-500">אין חומרי לימוד עדיין.</p>}
                             <div className="divide-y divide-slate-100">
-                                {recentMaterials.map((material) => (
+                                {materialPager.visibleItems.map((material) => (
                                     <Link key={material.id} to={`/teacher/materials?material=${material.id}`} className="flex items-center gap-3 px-5 py-3 transition-colors hover:bg-slate-50">
                                         <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${typeStyles[material.type]}`} title={materialTypeLabels[material.type]}>
                                             <MaterialTypeIcon type={material.type} className="h-4 w-4" />
@@ -216,6 +234,9 @@ export default function StudentFilePage() {
                                     </Link>
                                 ))}
                             </div>
+                            {sortedMaterials.length > SMALL_LIST_PER_PAGE && (
+                                <PanelPager page={materialPager.page - 1} totalPages={materialPager.totalPages} onChange={(p) => materialPager.setPage(p + 1)} />
+                            )}
                         </section>
                     </>
                 )}
