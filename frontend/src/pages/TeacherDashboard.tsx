@@ -6,6 +6,7 @@ import AddStudentModal from "../components/AddStudentModal";
 import UpcomingLessonsPanel from "../components/dashboard/UpcomingLessonsPanel";
 import OutstandingDebtPanel from "../components/dashboard/OutstandingDebtPanel";
 import NeedsCompletionPanel from "../components/dashboard/NeedsCompletionPanel";
+import { dayFullNames, formatTimeOfDay, toDateString } from "../utils/time";
 import { useDashboard } from "../hooks/useDashboard";
 import { teacherLinks } from "../constants/navLinks";
 
@@ -18,12 +19,20 @@ function greeting(): string {
     return "לילה טוב";
 }
 
+/* "היום" / "מחר" / "יום ג׳ 24.11" for the next-lesson card */
+function formatNextLessonWhen(date: string): string {
+    if (date === toDateString(new Date())) return "היום";
+    if (date === toDateString(new Date(Date.now() + 24 * 60 * 60 * 1000))) return "מחר";
+    const d = new Date(`${date}T00:00:00`);
+    return `${dayFullNames[d.getDay()]} ${d.getDate()}.${d.getMonth() + 1}`;
+}
+
 /* The teacher's home page: greeting, quick actions, stat cards and the dashboard panels */
 function TeacherDashboard() {
     const {
         students, errorMessage,
         todaysLessons, tomorrowsLessons, needsCompletionLessons, debts,
-        revenueThisMonth, receivedThisMonth,
+        nextLesson, revenueThisMonth, receivedThisMonth,
         refresh, completeLesson, cancelLesson,
     } = useDashboard();
 
@@ -34,7 +43,6 @@ function TeacherDashboard() {
     const statCardClass = "rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm";
 
     const totalDebt = debts.reduce((sum, debt) => sum + Number(debt.debt), 0);
-    const activeStudents = students.filter((student) => student.active).length;
     /* studentId -> phone, so the debt panel can offer a WhatsApp reminder */
     const phones: Record<number, string> = {};
     for (const student of students) {
@@ -73,8 +81,24 @@ function TeacherDashboard() {
                         <p className={`mt-1 text-2xl font-extrabold ${totalDebt > 0 ? "text-amber-700" : "text-slate-900"}`}>{formatMoney(totalDebt)}</p>
                     </div>
                     <div className={statCardClass}>
-                        <p className="text-sm text-slate-500">תלמידים פעילים</p>
-                        <p className="mt-1 text-2xl font-extrabold text-slate-900">{activeStudents}</p>
+                        <p className="text-sm text-slate-500">השיעור הבא</p>
+                        {nextLesson ? (
+                            <>
+                                <p className="mt-1 truncate text-lg font-extrabold text-slate-900">
+                                    {nextLesson.studentFirstName} {nextLesson.studentLastName}
+                                </p>
+                                <p className="text-xs text-slate-500">
+                                    {formatNextLessonWhen(nextLesson.date)} &middot;{" "}
+                                    <span dir="ltr" className="inline-block">{formatTimeOfDay(nextLesson.startTime)}</span>
+                                </p>
+                                {/* TODO: point at the student file once that page exists */}
+                                <Link to="/teacher/register" className="mt-1.5 inline-block text-xs font-semibold text-[#3249b0] hover:underline">
+                                    פתח תיק תלמיד &larr;
+                                </Link>
+                            </>
+                        ) : (
+                            <p className="mt-1 text-sm text-slate-500">אין שיעורים קרובים</p>
+                        )}
                     </div>
                 </div>
 

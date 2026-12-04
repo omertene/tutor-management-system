@@ -34,7 +34,7 @@ export default function NeedsCompletionPanel({ lessons, onComplete, onCancel }: 
     return (
         <div className={`rounded-2xl border bg-white shadow-sm ${lessons.length > 0 ? "border-[#c7d2fe]" : "border-slate-200"}`}>
             <div className="px-5 pt-4 pb-3">
-                <h2 className="text-base font-extrabold text-slate-900">שיעורים לסימון</h2>
+                <h2 className="text-base font-extrabold text-slate-900">שיעורים שעברו וטרם אושרו</h2>
             </div>
             <div>
                 {lessons.length === 0 && (

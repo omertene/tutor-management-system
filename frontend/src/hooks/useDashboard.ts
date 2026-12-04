@@ -15,6 +15,7 @@ export function useDashboard() {
     const [needsCompletionLessons, setNeedsCompletionLessons] = useState<DashboardLesson[]>([]);
     const [debts, setDebts] = useState<Debt[]>([]);
 
+    const [nextLesson, setNextLesson] = useState<DashboardLesson | null>(null);
     const [studentsThisMonthCount, setStudentsThisMonthCount] = useState(0);
     const [lessonsThisWeekCount, setLessonsThisWeekCount] = useState(0);
     const [minutesThisWeek, setMinutesThisWeek] = useState(0);
@@ -34,6 +35,7 @@ export function useDashboard() {
         if (studentsData) setStudents(studentsData);
         if (lessonsData) {
             setUpcomingLessons(lessonsData.upcoming);
+            setNextLesson(lessonsData.nextLesson);
             setNeedsCompletionLessons(lessonsData.needsCompletion);
             setLessonsThisWeekCount(lessonsData.thisWeekCount);
             setMinutesThisWeek(lessonsData.thisWeekMinutes);
@@ -80,6 +82,7 @@ export function useDashboard() {
         tomorrowsLessons: upcomingLessons.filter((lesson) => lesson.date !== todayDate),
         needsCompletionLessons,
         debts,
+        nextLesson,
         studentsThisMonthCount,
         lessonsThisWeekCount,
         minutesThisWeek,
@@ -100,6 +103,7 @@ async function loadStudentsList(): Promise<Student[] | null> {
 
 type LessonsSummary = {
     upcoming: DashboardLesson[];
+    nextLesson: DashboardLesson | null;
     needsCompletion: DashboardLesson[];
     thisWeekCount: number;
     thisWeekMinutes: number;
@@ -121,6 +125,14 @@ async function loadLessonsData(): Promise<LessonsSummary | null> {
     const upcoming = scheduled
         .filter((lesson) => lesson.date === todayDate || lesson.date === tomorrowDate)
         .sort((a, b) => (a.date + a.startTime).localeCompare(b.date + b.startTime));
+
+    /* The first scheduled lesson that has not started yet, on any day */
+    const now = new Date();
+    const nowKey = `${todayDate}${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+    const nextLesson =
+        scheduled
+            .filter((lesson) => lesson.date + lesson.startTime >= nowKey)
+            .sort((a, b) => (a.date + a.startTime).localeCompare(b.date + b.startTime))[0] ?? null;
 
     const needsCompletion = scheduled
         .filter((lesson) => lesson.date < todayDate)
@@ -151,7 +163,7 @@ async function loadLessonsData(): Promise<LessonsSummary | null> {
             .map((lesson) => lesson.studentId)
     ).size;
 
-    return { upcoming, needsCompletion, thisWeekCount, thisWeekMinutes, studentsThisMonth };
+    return { upcoming, nextLesson, needsCompletion, thisWeekCount, thisWeekMinutes, studentsThisMonth };
 }
 
 /* Loads debts and keeps only students who actually owe something */
