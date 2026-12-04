@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import NavBar from "../components/NavBar";
 import WeekGrid from "../components/WeekGrid";
@@ -48,6 +49,7 @@ type SelectedRange = {
    overrides and lessons as blocks on top, click or drag a cell to add a lesson
    or override */
 function SchedulePage() {
+    const navigate = useNavigate();
     const {
         weekDates, hours,
         hourStart, hourEnd, setHourStart, setHourEnd,
@@ -551,6 +553,7 @@ function SchedulePage() {
                         setLessonDraft(draftForExistingLesson(lesson));
                         setViewingLesson(null);
                     }}
+                    onAddMaterial={(lesson) => navigate(`/teacher/materials?addStudent=${lesson.studentId}&addLesson=${lesson.id}`)}
                     onCancel={handleCancelLesson}
                 />
             )}

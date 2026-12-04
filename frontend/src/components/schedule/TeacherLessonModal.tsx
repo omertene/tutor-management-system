@@ -15,11 +15,12 @@ type TeacherLessonModalProps = {
     onUpdatePrice: (lessonId: number, price: number) => Promise<TeacherLesson | null>;
     onComplete: (lessonId: number) => void;
     onEdit: (lesson: TeacherLesson) => void;
+    onAddMaterial: (lesson: TeacherLesson) => void;
     onCancel: (lessonId: number) => void;
 };
 
 export default function TeacherLessonModal({
-    lesson, onClose, onSaveNotes, onUpdatePrice, onComplete, onEdit, onCancel,
+    lesson, onClose, onSaveNotes, onUpdatePrice, onComplete, onEdit, onAddMaterial, onCancel,
 }: TeacherLessonModalProps) {
     /* own draft value so typing doesn't update the lesson list every keystroke */
     const [notesDraft, setNotesDraft] = useState(lesson.notes ?? "");
@@ -156,6 +157,15 @@ export default function TeacherLessonModal({
                             {savingNotes ? "שומר..." : "שמירת הערות"}
                         </button>
                     </div>
+                )}
+
+                {lesson.status !== "CANCELLED" && (
+                    <button
+                        onClick={() => onAddMaterial(lesson)}
+                        className="mt-2 w-full rounded-lg bg-white border border-slate-300 text-slate-700 text-sm font-medium py-2.5 hover:bg-slate-50 transition-colors"
+                    >
+                        הוספת חומר לשיעור
+                    </button>
                 )}
 
                 {lesson.status === "SCHEDULED" && (

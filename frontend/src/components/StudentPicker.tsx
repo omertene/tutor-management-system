@@ -12,10 +12,12 @@ type StudentPickerProps = {
     value: string;
     onChange: (studentId: string) => void;
     placeholder?: string;
+    /* when set, the list starts with this row (e.g. "כל התלמידים") that picks "none" - used by filters */
+    clearLabel?: string;
     className?: string;
 };
 
-export default function StudentPicker({ students, value, onChange, placeholder = "בחירת תלמיד", className = "" }: StudentPickerProps) {
+export default function StudentPicker({ students, value, onChange, placeholder = "בחירת תלמיד", clearLabel, className = "" }: StudentPickerProps) {
     const [open, setOpen] = useState(false);
     const [query, setQuery] = useState("");
     const rootRef = useRef<HTMLDivElement>(null);
@@ -49,7 +51,7 @@ export default function StudentPicker({ students, value, onChange, placeholder =
                 className="flex w-full items-center justify-between gap-2 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-start text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#3249b0]"
             >
                 <span className={chosen ? "truncate" : "truncate text-slate-500"}>
-                    {chosen ? `${chosen.firstName} ${chosen.lastName}` : placeholder}
+                    {chosen ? `${chosen.firstName} ${chosen.lastName}` : (clearLabel ?? placeholder)}
                 </span>
                 <span aria-hidden="true" className="text-xs text-slate-400">&#9662;</span>
             </button>
@@ -72,6 +74,15 @@ export default function StudentPicker({ students, value, onChange, placeholder =
                         className="w-full border-b border-slate-100 px-3.5 py-2.5 text-sm focus:outline-none"
                     />
                     <div className="max-h-56 overflow-y-auto py-1">
+                        {clearLabel && query.trim() === "" && (
+                            <button
+                                type="button"
+                                onClick={() => pick("")}
+                                className={`block w-full px-3.5 py-2 text-start text-sm hover:bg-slate-50 ${value === "" ? "font-bold text-[#1e2a66]" : "text-slate-700"}`}
+                            >
+                                {clearLabel}
+                            </button>
+                        )}
                         {matches.length === 0 && <p className="px-3.5 py-3 text-sm text-slate-500">לא נמצאו תלמידים.</p>}
                         {matches.map((student) => (
                             <button

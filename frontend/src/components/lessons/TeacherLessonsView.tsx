@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import ListPager from "../ListPager";
 import { usePagination } from "../../hooks/usePagination";
 import { hasLessonStarted, lessonMonthKey } from "../../types/lesson";
@@ -47,6 +48,7 @@ type TeacherLessonsViewProps = {
    opens first), search, month filter, rows grouped by day. Booking a lesson
    happens on the schedule page. */
 export default function TeacherLessonsView({ lessons, canCancel, onComplete, onCancel, onUpdatePrice }: TeacherLessonsViewProps) {
+    const navigate = useNavigate();
     const [tab, setTab] = useState<TabKey | null>(null);
     const [searchQuery, setSearchQuery] = useState("");
     const [monthFilter, setMonthFilter] = useState("ALL");
@@ -240,6 +242,14 @@ export default function TeacherLessonsView({ lessons, canCancel, onComplete, onC
                                                     >
                                                         עריכת מחיר
                                                     </button>
+                                                    {lesson.studentId !== undefined && (
+                                                        <button
+                                                            onClick={() => navigate(`/teacher/materials?addStudent=${lesson.studentId}&addLesson=${lesson.id}`)}
+                                                            className="block w-full px-4 py-2 text-start text-sm text-slate-700 hover:bg-slate-50"
+                                                        >
+                                                            הוספת חומר
+                                                        </button>
+                                                    )}
                                                     {/* a completed lesson already counts as income, so cancelling it hides here */}
                                                     {kind === "done" && canCancel(lesson) && (
                                                         <button
