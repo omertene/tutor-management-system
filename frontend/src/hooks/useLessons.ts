@@ -135,10 +135,29 @@ export function useLessons(role: string) {
         setLessons((current) => current.map((l) => (l.id === lessonId ? completed : l)));
     }
 
+    /* Teacher sets one lesson's price by hand. Returns true when it was saved */
+    async function updateLessonPrice(lessonId: number, price: number): Promise<boolean> {
+        setErrorMessage("");
+
+        const response = await apiFetch(`/teacher/lessons/${lessonId}/price`, {
+            method: "PATCH",
+            body: JSON.stringify({ price }),
+        });
+
+        if (!response.ok) {
+            setErrorMessage(await readErrorMessage(response, "עדכון המחיר נכשל"));
+            return false;
+        }
+
+        const updated: Lesson = await response.json();
+        setLessons((current) => current.map((l) => (l.id === lessonId ? updated : l)));
+        return true;
+    }
+
     return {
         lessons, subjects, students,
         errorMessage, setErrorMessage,
         createLesson, createSubject,
-        canCancelLesson, cancelLesson, completeLesson,
+        canCancelLesson, cancelLesson, completeLesson, updateLessonPrice,
     };
 }

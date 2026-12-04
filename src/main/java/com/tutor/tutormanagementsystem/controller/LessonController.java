@@ -5,6 +5,7 @@ import com.tutor.tutormanagementsystem.dto.LessonRequest;
 import com.tutor.tutormanagementsystem.dto.LessonResponse;
 import com.tutor.tutormanagementsystem.dto.StudentLessonRequest;
 import com.tutor.tutormanagementsystem.dto.UpdateLessonNotesRequest;
+import com.tutor.tutormanagementsystem.dto.UpdateLessonPriceRequest;
 import com.tutor.tutormanagementsystem.security.AuthenticatedUser;
 import com.tutor.tutormanagementsystem.service.LessonBookingService;
 import com.tutor.tutormanagementsystem.service.LessonService;
@@ -121,6 +122,16 @@ public class LessonController {
             @PathVariable("id") Long lessonId,
             @RequestBody UpdateLessonNotesRequest request) {
         return ResponseEntity.ok(lessonService.updateLessonNotes(lessonId, request.notes()));
+    }
+
+    /* teacher sets the price of one lesson by hand - also allowed on a completed lesson,
+       where it changes the student's debt and the revenue accordingly */
+    @PreAuthorize("hasRole('TEACHER')")
+    @PatchMapping("/teacher/lessons/{id}/price")
+    public ResponseEntity<LessonResponse> updateLessonPrice(
+            @PathVariable("id") Long lessonId,
+            @RequestBody UpdateLessonPriceRequest request) {
+        return ResponseEntity.ok(lessonService.updateLessonPrice(lessonId, request.price()));
     }
 
     /* total price of lessons completed so far this calendar month - "revenue this month"

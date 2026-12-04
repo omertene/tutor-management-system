@@ -2,7 +2,6 @@ import { useState } from "react";
 import Modal from "../Modal";
 import TimeSelect from "../TimeSelect";
 import { inputClassFull, labelClass } from "../../constants/formStyles";
-import { formatMoney } from "../../utils/money";
 import { addOneHour, timeToMinutes } from "../../utils/time";
 import type { Subject, TeacherLesson, TeacherStudent } from "../../types/schedule";
 
@@ -177,25 +176,6 @@ export default function BookLessonModal({ draft, students, subjects, onClose, on
                         placeholder={student ? "" : "קודם בוחרים תלמיד"}
                         className={inputClassFull}
                     />
-                    {autoPrice !== null && (
-                        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                            <span>מחיר רגיל: {formatMoney(autoPrice)}</span>
-                            <button
-                                type="button"
-                                onClick={() => setManualPrice(String(Math.round(autoPrice / 2 * 100) / 100))}
-                                className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 font-semibold text-slate-700 hover:bg-slate-50"
-                            >
-                                חצי מחיר
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setManualPrice(String(autoPrice))}
-                                className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 font-semibold text-slate-700 hover:bg-slate-50"
-                            >
-                                מחיר מלא
-                            </button>
-                        </div>
-                    )}
                 </div>
 
                 {error && <p className="text-sm text-red-600">{error}</p>}

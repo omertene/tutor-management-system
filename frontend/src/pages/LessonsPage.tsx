@@ -16,7 +16,7 @@ function LessonsPage() {
     const { role } = decodeToken(token);
     const isTeacher = role === "TEACHER";
 
-    const { lessons, errorMessage, canCancelLesson, cancelLesson, completeLesson } = useLessons(role);
+    const { lessons, errorMessage, canCancelLesson, cancelLesson, completeLesson, updateLessonPrice } = useLessons(role);
 
     const today = todayDateString();
     const nowTimeString = new Date().toTimeString().slice(0, 8);
@@ -56,6 +56,7 @@ function LessonsPage() {
                         canCancel={canCancelLesson}
                         onComplete={completeLesson}
                         onCancel={cancelLesson}
+                        onUpdatePrice={updateLessonPrice}
                     />
                 )}
 

@@ -268,6 +268,25 @@ public class LessonService {
         return toResponse(lesson, true);
     }
 
+    /* Sets a lesson's price by hand. Allowed on any lesson that was not canceled */
+    @Transactional
+    public LessonResponse updateLessonPrice(Long lessonId, BigDecimal price) {
+        Lesson lesson = lessonRepository.findById(lessonId)
+                .orElseThrow(() -> new LessonNotFoundException("השיעור לא נמצא"));
+
+        if (lesson.getStatus() == LessonStatus.CANCELLED) {
+            throw new InvalidLessonStateException("אי אפשר לשנות מחיר של שיעור שבוטל");
+        }
+        if (price == null) {
+            throw new InvalidRequestDataException("חסר מחיר");
+        }
+
+        lesson.setPriceAtBooking(resolvePrice(price, null, null, null));
+        lessonRepository.save(lesson);
+
+        return toResponse(lesson, true);
+    }
+
     /* Saves private notes for teacher on a lesson */
     @Transactional
     public LessonResponse updateLessonNotes(Long lessonId, String notes) {
