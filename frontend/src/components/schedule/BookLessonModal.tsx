@@ -1,5 +1,6 @@
 import { useState } from "react";
 import Modal from "../Modal";
+import StudentPicker from "../StudentPicker";
 import TimeSelect from "../TimeSelect";
 import { inputClassFull, labelClass } from "../../constants/formStyles";
 import { addOneHour, timeToMinutes } from "../../utils/time";
@@ -126,14 +127,7 @@ export default function BookLessonModal({ draft, students, subjects, onClose, on
             <div className="flex flex-col gap-3">
                 <div className="flex flex-col gap-1">
                     <label className={labelClass}>תלמיד</label>
-                    <select value={studentId} onChange={(e) => setStudentId(e.target.value)} className={inputClassFull}>
-                        <option value="">בחירת תלמיד</option>
-                        {students.map((student) => (
-                            <option key={student.id} value={student.id}>
-                                {student.firstName} {student.lastName}
-                            </option>
-                        ))}
-                    </select>
+                    <StudentPicker students={students} value={studentId} onChange={setStudentId} />
                 </div>
 
                 <div className="flex flex-col gap-1">

@@ -1,3 +1,4 @@
+import StudentPicker from "../StudentPicker";
 import { useState } from "react";
 import { apiFetch, readErrorMessage, SessionExpiredError } from "../../utils/api";
 import { inputClass, labelClass, primaryButtonClass } from "../../constants/formStyles";
@@ -132,14 +133,7 @@ export default function AddMaterialForm({ students, onCreated, onError }: AddMat
             <div className="flex flex-wrap gap-3 items-end">
                 <div className="flex flex-col gap-1">
                     <label className={labelClass}>תלמיד *</label>
-                    <select value={studentId} onChange={(e) => handleStudentChange(e.target.value)} className={inputClass}>
-                        <option value="">בחירת תלמיד</option>
-                        {students.map((student) => (
-                            <option key={student.id} value={student.id}>
-                                {student.firstName} {student.lastName}
-                            </option>
-                        ))}
-                    </select>
+                    <StudentPicker students={students} value={studentId} onChange={handleStudentChange} className="w-56" />
                 </div>
 
                 <div className="flex flex-col gap-1">

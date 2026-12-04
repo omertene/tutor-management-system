@@ -1,3 +1,4 @@
+import StudentPicker from "../StudentPicker";
 import { formatMoney } from "../../utils/money";
 import { useEffect, useRef, useState } from "react";
 import { inputClass, labelClass, primaryButtonClass, smallSecondaryButtonClass } from "../../constants/formStyles";
@@ -74,6 +75,11 @@ export default function PaymentRow({ payment, students, onSave, onCancel }: Paym
     /* True if the payment's student got deactivated since, so isn't in the list */
     const studentMissingFromList = Boolean(studentId) && !students.some((s) => String(s.id) === studentId);
 
+    /* the payment's own student stays choosable even if they were deactivated since */
+    const pickerStudents = studentMissingFromList
+        ? [...students, { id: payment.studentId, firstName: payment.studentFirstName, lastName: `${payment.studentLastName} (לא פעיל)` }]
+        : students;
+
     return (
         <div className="grid grid-cols-2 items-center gap-x-4 gap-y-2 px-5 py-3.5 md:grid-cols-[1fr_1.3fr_1.1fr_1fr_1.4fr_auto]">
             <span className="text-[15px] font-extrabold text-slate-900">{formatMoney(payment.amount)}</span>
@@ -140,19 +146,7 @@ export default function PaymentRow({ payment, students, onSave, onCancel }: Paym
 
                     <div className="flex flex-col gap-1">
                         <label className={labelClass}>תלמיד</label>
-                        <select value={studentId} onChange={(e) => setStudentId(e.target.value)} className={inputClass}>
-                            {/* disabled - just shows who the payment belongs to */}
-                            {studentMissingFromList && (
-                                <option value={studentId} disabled>
-                                    {payment.studentFirstName} {payment.studentLastName} (לא פעיל)
-                                </option>
-                            )}
-                            {students.map((student) => (
-                                <option key={student.id} value={student.id}>
-                                    {student.firstName} {student.lastName}
-                                </option>
-                            ))}
-                        </select>
+                        <StudentPicker students={pickerStudents} value={studentId} onChange={setStudentId} className="w-48" />
                     </div>
 
                     <div className="flex flex-col gap-1">
