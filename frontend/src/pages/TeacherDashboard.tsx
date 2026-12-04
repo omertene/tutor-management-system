@@ -9,13 +9,6 @@ import NeedsCompletionPanel from "../components/dashboard/NeedsCompletionPanel";
 import { useDashboard } from "../hooks/useDashboard";
 import { teacherLinks } from "../constants/navLinks";
 
-/* minutes -> "1.5" / "2". Separate from utils/time's formatHours, which takes
-   hours, since the "lessons this week" card sums durations in minutes */
-function formatHoursFromMinutes(totalMinutes: number): string {
-    const hours = totalMinutes / 60;
-    return hours % 1 === 0 ? String(hours) : hours.toFixed(1);
-}
-
 /* "בוקר טוב" / "צהריים טובים" / "ערב טוב" / "לילה טוב" by the hour */
 function greeting(): string {
     const hour = new Date().getHours();
@@ -30,7 +23,7 @@ function TeacherDashboard() {
     const {
         students, errorMessage,
         todaysLessons, tomorrowsLessons, needsCompletionLessons, debts,
-        lessonsThisWeekCount, minutesThisWeek, revenueThisMonth, receivedThisMonth,
+        revenueThisMonth, receivedThisMonth,
         refresh, completeLesson, cancelLesson,
     } = useDashboard();
 
@@ -69,8 +62,8 @@ function TeacherDashboard() {
 
                 {errorMessage && <p className="mt-3 text-sm text-red-600">{errorMessage}</p>}
 
-                <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-                    <div className={statCardClass}>
+                <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-3">
+                    <div className={`${statCardClass} col-span-2 lg:col-span-1`}>
                         <p className="text-sm text-slate-500">הרווחת החודש</p>
                         <p className="mt-1 text-2xl font-extrabold text-slate-900">{formatMoney(revenueThisMonth)}</p>
                         <p className="mt-0.5 text-xs text-slate-500">התקבל החודש: {formatMoney(receivedThisMonth)}</p>
@@ -78,12 +71,6 @@ function TeacherDashboard() {
                     <div className={statCardClass}>
                         <p className="text-sm text-slate-500">חובות פתוחים</p>
                         <p className={`mt-1 text-2xl font-extrabold ${totalDebt > 0 ? "text-amber-700" : "text-slate-900"}`}>{formatMoney(totalDebt)}</p>
-                    </div>
-                    <div className={statCardClass}>
-                        <p className="text-sm text-slate-500">שיעורים השבוע</p>
-                        <p className="mt-1 text-2xl font-extrabold text-slate-900">
-                            {lessonsThisWeekCount} <span className="text-sm font-normal text-slate-400">&middot; {formatHoursFromMinutes(minutesThisWeek)} שעות</span>
-                        </p>
                     </div>
                     <div className={statCardClass}>
                         <p className="text-sm text-slate-500">תלמידים פעילים</p>
