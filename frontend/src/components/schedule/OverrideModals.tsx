@@ -118,7 +118,7 @@ export function OverrideFormModal({ draft, onClose, onSave }: OverrideFormModalP
 
                 <button
                     onClick={handleSave}
-                    className="w-full mt-2 rounded-lg bg-indigo-600 text-white text-sm font-medium py-2.5 hover:bg-indigo-700 transition-colors"
+                    className="w-full mt-2 rounded-lg bg-[#1e2a66] text-white text-sm font-medium py-2.5 hover:bg-[#18214f] transition-colors"
                 >
                     שמירה
                 </button>
@@ -149,7 +149,7 @@ export function ViewOverrideModal({ override, onClose, onBookLesson, onEdit, onD
                 {override.type === "ADD" && (
                     <button
                         onClick={() => onBookLesson(override)}
-                        className="w-full rounded-lg bg-indigo-600 text-white text-sm font-medium py-2.5 hover:bg-indigo-700 transition-colors"
+                        className="w-full rounded-lg bg-[#1e2a66] text-white text-sm font-medium py-2.5 hover:bg-[#18214f] transition-colors"
                     >
                         קביעת שיעור כאן
                     </button>

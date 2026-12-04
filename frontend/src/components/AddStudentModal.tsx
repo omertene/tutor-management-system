@@ -135,7 +135,7 @@ function AddStudentModal({ onClose, onCreated }: AddStudentModalProps) {
 
                 <button
                     onClick={handleRegister}
-                    className="w-full mt-2 rounded-lg bg-indigo-600 text-white text-sm font-medium py-2.5 hover:bg-indigo-700 transition-colors"
+                    className="w-full mt-2 rounded-xl bg-[#1e2a66] text-white text-sm font-semibold py-2.5 hover:bg-[#18214f] transition-colors"
                 >
                     הוספת תלמיד
                 </button>

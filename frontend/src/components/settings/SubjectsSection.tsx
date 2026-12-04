@@ -75,11 +75,11 @@ export default function SubjectsSection() {
                         onChange={(e) => setNewSubject(e.target.value)}
                         onKeyDown={(e) => e.key === "Enter" && handleAdd()}
                         placeholder="שם המקצוע"
-                        className="rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                        className="rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#3249b0] focus:border-[#3249b0]"
                     />
                     <button
                         onClick={handleAdd}
-                        className="px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700 transition-colors"
+                        className="px-4 py-2 rounded-lg bg-[#1e2a66] text-white text-sm font-medium hover:bg-[#18214f] transition-colors"
                     >
                         הוספת מקצוע
                     </button>

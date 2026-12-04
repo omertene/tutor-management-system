@@ -102,7 +102,7 @@ function MaterialsPage() {
                     return (
                         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-indigo-200 bg-indigo-50 px-5 py-3">
                             <div>
-                                <p className="text-xs font-medium text-indigo-600">מסונן לפי שיעור</p>
+                                <p className="text-xs font-medium text-[#27377d]">מסונן לפי שיעור</p>
                                 <p className="text-base font-semibold text-slate-900">
                                     {lessonMaterial?.lessonSubject ?? "שיעור"}
                                     {lessonMaterial?.lessonDate && lessonMaterial.lessonStartTime && (
@@ -114,7 +114,7 @@ function MaterialsPage() {
                             </div>
                             <button
                                 onClick={() => setSearchParams({})}
-                                className="rounded-full bg-white px-4 py-1.5 text-sm font-medium text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition-colors"
+                                className="rounded-full bg-white px-4 py-1.5 text-sm font-medium text-[#27377d] border border-indigo-200 hover:bg-indigo-100 transition-colors"
                             >
                                 הצגת כל החומרים
                             </button>

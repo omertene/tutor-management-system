@@ -122,7 +122,7 @@ export default function AddLessonModal({ students, onClose, onCreated }: AddLess
 
                 <button
                     onClick={handleCreate}
-                    className="w-full mt-2 rounded-lg bg-indigo-600 text-white text-sm font-medium py-2.5 hover:bg-indigo-700 transition-colors"
+                    className="w-full mt-2 rounded-lg bg-[#1e2a66] text-white text-sm font-medium py-2.5 hover:bg-[#18214f] transition-colors"
                 >
                     הוספת שיעור
                 </button>

@@ -15,14 +15,14 @@ function Modal({ title, onClose, children }: ModalProps) {
             onClick={onClose}
         >
             <div
-                className="bg-white rounded-xl border border-slate-200 shadow-lg w-full max-w-lg max-h-[90vh] overflow-y-auto"
+                className="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto"
                 onClick={(e) => e.stopPropagation()}
             >
                 <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
-                    <h2 className="text-lg font-semibold text-slate-900">{title}</h2>
+                    <h2 className="text-lg font-extrabold text-slate-900">{title}</h2>
                     <button
                         onClick={onClose}
-                        className="text-slate-400 hover:text-slate-600 text-xl leading-none"
+                        className="flex h-8 w-8 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-600 text-xl leading-none"
                         aria-label="סגירה"
                     >
                         &times;

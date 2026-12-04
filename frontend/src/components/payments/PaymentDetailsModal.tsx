@@ -32,7 +32,7 @@ function DetailRow({ label, value, ltr = false }: { label: string; value: string
                 <span dir={ltr ? "ltr" : undefined} className="font-semibold text-slate-900 select-all">{value}</span>
                 <button
                     onClick={handleCopy}
-                    className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-indigo-600 hover:bg-indigo-50 transition-colors"
+                    className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-[#27377d] hover:bg-indigo-50 transition-colors"
                 >
                     {copied ? "הועתק ✓" : "העתק"}
                 </button>
@@ -66,7 +66,7 @@ export default function PaymentDetailsModal({ details, debt, onClose }: PaymentD
                             key={key}
                             onClick={() => setTab(key)}
                             className={`rounded-lg py-2 text-sm font-medium transition-colors ${
-                                tab === key ? "bg-white text-indigo-700 shadow-sm" : "text-slate-600 hover:text-slate-900"
+                                tab === key ? "bg-white text-[#27377d] shadow-sm" : "text-slate-600 hover:text-slate-900"
                             }`}
                         >
                             {label}

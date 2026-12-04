@@ -55,7 +55,7 @@ export default function TeacherLessonModal({
                             onChange={(e) => setNotesDraft(e.target.value)}
                             placeholder="מה נלמד, שיעורי בית, כל דבר שכדאי לזכור..."
                             rows={3}
-                            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 resize-none"
+                            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#3249b0] focus:border-[#3249b0] resize-none"
                         />
                         <button
                             onClick={handleSaveNotes}
@@ -72,7 +72,7 @@ export default function TeacherLessonModal({
                         {hasLessonStarted(lesson) ? (
                             <button
                                 onClick={() => onComplete(lesson.id)}
-                                className="w-full rounded-lg bg-indigo-600 text-white text-sm font-medium py-2.5 hover:bg-indigo-700 transition-colors"
+                                className="w-full rounded-lg bg-[#1e2a66] text-white text-sm font-medium py-2.5 hover:bg-[#18214f] transition-colors"
                             >
                                 סימון כהושלם
                             </button>

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { apiFetch, readErrorMessage } from "../../utils/api";
 import { validateEmailField, validatePasswordField } from "../../utils/fieldValidation";
 
-const saveButtonClass = "px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700 transition-colors";
+const saveButtonClass = "px-4 py-2 rounded-lg bg-[#1e2a66] text-white text-sm font-medium hover:bg-[#18214f] transition-colors";
 const fieldLabelClass = "block text-sm font-medium text-slate-700 mb-1";
 
 /* Lets the teacher change their own login email/password. Collapsed by
@@ -104,7 +104,7 @@ export default function AccountSection() {
                                     onChange={(e) => setEmail(e.target.value)}
                                     onKeyDown={(e) => e.key === "Enter" && handleUpdateEmail()}
                                     placeholder="אימייל חדש"
-                                    className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                                    className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#3249b0] focus:border-[#3249b0]"
                                 />
                                 <button onClick={handleUpdateEmail} className={saveButtonClass}>שמירה</button>
                             </div>
@@ -120,7 +120,7 @@ export default function AccountSection() {
                                         onChange={(e) => setNewPassword(e.target.value)}
                                         onKeyDown={(e) => e.key === "Enter" && handleResetPassword()}
                                         placeholder="סיסמה חדשה"
-                                        className="w-full rounded-lg border border-slate-300 ps-3 pe-16 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                                        className="w-full rounded-lg border border-slate-300 ps-3 pe-16 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#3249b0] focus:border-[#3249b0]"
                                     />
                                     <button
                                         type="button"

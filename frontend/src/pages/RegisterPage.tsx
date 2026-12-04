@@ -29,7 +29,7 @@ function RegisterPage() {
     /* Styles the active/inactive filter buttons based on which is selected */
     function filterButtonClass(selected: boolean) {
         return `px-3 py-1.5 rounded-lg border text-sm font-medium transition-colors ${
-            selected ? "bg-indigo-600 border-indigo-600 text-white" : "bg-white border-slate-300 text-slate-700 hover:bg-slate-50"
+            selected ? "bg-[#1e2a66] border-indigo-600 text-white" : "bg-white border-slate-300 text-slate-700 hover:bg-slate-50"
         }`;
     }
 
@@ -48,11 +48,11 @@ function RegisterPage() {
                                 placeholder="חיפוש לפי שם..."
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
-                                className="rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 w-64"
+                                className="rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#3249b0] focus:border-[#3249b0] w-64"
                             />
                             <button
                                 onClick={() => setShowAddStudentModal(true)}
-                                className="px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700 transition-colors"
+                                className="px-4 py-2 rounded-lg bg-[#1e2a66] text-white text-sm font-medium hover:bg-[#18214f] transition-colors"
                             >
                                 + הוספת תלמיד
                             </button>

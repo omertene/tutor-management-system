@@ -5,7 +5,7 @@ import { validateEmailField, validatePasswordField } from "../../utils/fieldVali
 import { inputClassFull, labelClass } from "../../constants/formStyles";
 import type { Student } from "../../types";
 
-const saveButtonClass = "px-3 py-2 rounded-lg bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700 transition-colors whitespace-nowrap";
+const saveButtonClass = "px-3 py-2 rounded-lg bg-[#1e2a66] text-white text-sm font-medium hover:bg-[#18214f] transition-colors whitespace-nowrap";
 
 type CredentialsModalProps = {
     student: Student;
