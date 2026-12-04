@@ -105,7 +105,7 @@ export function useTeacherSchedule() {
        that also creates an ADD override, so overrides get refetched afterwards.
        Returns an error message for the modal, or null on success. */
     async function saveLesson(
-        body: { studentId: number; subjectId: number; date: string; startTime: string; endTime: string },
+        body: { studentId: number; subjectId: number; date: string; startTime: string; endTime: string; price?: number },
         editingLessonId: number | null,
         bookingOutsideHours: boolean,
     ): Promise<string | null> {

@@ -5,6 +5,7 @@ import com.tutor.tutormanagementsystem.dto.LessonRequest;
 import com.tutor.tutormanagementsystem.dto.LessonResponse;
 import com.tutor.tutormanagementsystem.dto.StudentLessonRequest;
 import com.tutor.tutormanagementsystem.exception.InvalidLessonStateException;
+import com.tutor.tutormanagementsystem.exception.InvalidRequestDataException;
 import com.tutor.tutormanagementsystem.exception.LessonAccessDeniedException;
 import com.tutor.tutormanagementsystem.exception.LessonNotFoundException;
 import com.tutor.tutormanagementsystem.exception.SlotNotAvailableException;
@@ -54,7 +55,7 @@ public class LessonService {
     public LessonResponse createLessonForStudent(LessonRequest request) {
         Student student = studentService.getStudentEntity(request.studentId());
 
-        return createLesson(student, request.subjectId(), request.date(), request.startTime(), request.endTime());
+        return createLesson(student, request.subjectId(), request.date(), request.startTime(), request.endTime(), request.price());
     }
 
     /* Student books a lesson for themselves with a minimum 2-hour advance notice check */
@@ -71,7 +72,7 @@ public class LessonService {
 
         LessonResponse response;
         try {
-            response = createLesson(student, request.subjectId(), request.date(), request.startTime(), request.endTime());
+            response = createLesson(student, request.subjectId(), request.date(), request.startTime(), request.endTime(), null);
         } catch (SlotNotAvailableException e) {
             /* Don't let a student learn that another student has a lesson booked here -
                "already booked" and "outside working hours" must look identical to them */
@@ -110,8 +111,19 @@ public class LessonService {
                 .divide(BigDecimal.valueOf(60), 2, java.math.RoundingMode.HALF_UP);
     }
 
+    /* The price the teacher typed in (never negative), or the calculated one when none was given */
+    private static BigDecimal resolvePrice(BigDecimal requestedPrice, BigDecimal hourlyRate, LocalTime startTime, LocalTime endTime) {
+        if (requestedPrice == null) {
+            return priceForDuration(hourlyRate, startTime, endTime);
+        }
+        if (requestedPrice.signum() < 0) {
+            throw new InvalidRequestDataException("המחיר לא יכול להיות שלילי");
+        }
+        return requestedPrice.setScale(2, java.math.RoundingMode.HALF_UP);
+    }
+
     /* Core booking logic: validates time, acquires pessimistic lock on date, and saves lesson */
-    private LessonResponse createLesson(Student student, Long subjectId, LocalDate date, LocalTime startTime, LocalTime endTime) {
+    private LessonResponse createLesson(Student student, Long subjectId, LocalDate date, LocalTime startTime, LocalTime endTime, BigDecimal price) {
 
         Subject subject = subjectService.getSubjectEntity(subjectId);
 
@@ -143,7 +155,7 @@ public class LessonService {
                 .startTime(startTime)
                 .endTime(endTime)
                 .status(LessonStatus.SCHEDULED)
-                .priceAtBooking(priceForDuration(student.getHourlyRate(), startTime, endTime))
+                .priceAtBooking(resolvePrice(price, student.getHourlyRate(), startTime, endTime))
                 .build();
 
         lessonRepository.save(lesson);
@@ -190,7 +202,7 @@ public class LessonService {
         lesson.setDate(request.date());
         lesson.setStartTime(request.startTime());
         lesson.setEndTime(request.endTime());
-        lesson.setPriceAtBooking(priceForDuration(student.getHourlyRate(), request.startTime(), request.endTime()));
+        lesson.setPriceAtBooking(resolvePrice(request.price(), student.getHourlyRate(), request.startTime(), request.endTime()));
 
         lessonRepository.save(lesson);
 

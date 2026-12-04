@@ -76,10 +76,12 @@ export type TeacherLesson = {
     endTime: string;
     status: string;
     notes: string | null;
+    priceAtBooking: number;
 };
 
 export type TeacherStudent = {
     id: number;
     firstName: string;
     lastName: string;
+    hourlyRate: number;
 };
