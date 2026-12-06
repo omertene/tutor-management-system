@@ -12,16 +12,18 @@ It is **live and used with real students** at **https://omerlessons.com**. The i
 
 **Infrastructure:** Docker (multi-stage builds) · Docker Compose · nginx · Caddy (automatic HTTPS) · AWS EC2 + S3 · GitHub Actions (CI + automatic deploy) · Cloudflare DNS
 
-## What a reviewer might want to look at
+## Key design decisions
 
-| Topic | Where to look |
+I built this for my own tutoring business, so it had to be correct with real money and real students. These are the decisions I care about most, with the code that implements them:
+
+| Decision | Code |
 | --- | --- |
 | **Double-booking is impossible, not just unlikely.** A Postgres advisory lock serializes conflicting bookings, and a test fires concurrent requests at a real PostgreSQL to prove it. | [`LessonRepository`](src/main/java/com/tutor/tutormanagementsystem/repository/LessonRepository.java) (the lock), [`LessonBookingConcurrencyTest`](src/test/java/com/tutor/tutormanagementsystem/service/LessonBookingConcurrencyTest.java) |
-| **History never gets rewritten.** Each lesson stores its price at booking time; changing a student's rate later does not change past debt. Editing one lesson's price is an explicit, confirmed action. | [`LessonService`](src/main/java/com/tutor/tutormanagementsystem/service/LessonService.java) |
-| **Reliable async email.** A scheduled producer queues reminders over JMS; the listener marks a lesson as reminded only *after* the email was really sent, so a failure retries instead of silently dropping. Quiet hours (22:00–08:00) are respected. | [`jms/`](src/main/java/com/tutor/tutormanagementsystem/jms), [`LessonReminderService`](src/main/java/com/tutor/tutormanagementsystem/service/LessonReminderService.java) |
-| **Security basics done properly.** BCrypt passwords, JWT with two roles, no public sign-up, per-email login lockout, one-time password-reset links whose token is stored only as a hash. | [`security/`](src/main/java/com/tutor/tutormanagementsystem/security), [`PasswordResetService`](src/main/java/com/tutor/tutormanagementsystem/service/PasswordResetService.java) |
-| **Clean layering on both sides.** `Controller → Service → Repository` with one error type per failure that carries its own HTTP status; on the frontend, thin pages, hooks that own state and API calls, and presentational components. | [Architecture](#architecture) |
-| **Delivered, not just built.** CI runs the tests against a real PostgreSQL and lints/builds the frontend; every green `main` deploys itself to the server. Nightly encrypted backups, with a restore that was actually tested. | [Testing and CI/CD](#testing-and-cicd), [Deployment](#deployment) |
+| **History is never rewritten.** Each lesson stores its price at booking time, so changing a student's rate later does not change past debt. Editing a single lesson's price is an explicit, confirmed action. | [`LessonService`](src/main/java/com/tutor/tutormanagementsystem/service/LessonService.java) |
+| **Reliable async email.** A scheduled producer queues reminders over JMS, and the listener marks a lesson as reminded only *after* the email was really sent, so a failure retries instead of silently dropping. Quiet hours (22:00–08:00) are respected. | [`jms/`](src/main/java/com/tutor/tutormanagementsystem/jms), [`LessonReminderService`](src/main/java/com/tutor/tutormanagementsystem/service/LessonReminderService.java) |
+| **Security basics done properly.** BCrypt passwords, JWT with two roles, no public sign-up, per-email login lockout, and one-time password-reset links whose token is stored only as a hash. | [`security/`](src/main/java/com/tutor/tutormanagementsystem/security), [`PasswordResetService`](src/main/java/com/tutor/tutormanagementsystem/service/PasswordResetService.java) |
+| **Clean layering on both sides.** `Controller → Service → Repository` with one error type per failure that carries its own HTTP status. On the frontend: thin pages, hooks that own state and API calls, and presentational components. | [Architecture](#architecture) |
+| **Delivered, not just built.** CI runs the tests against a real PostgreSQL and lints and builds the frontend, and every green `main` deploys itself to the server. Backups are encrypted and nightly, and I tested a real restore. | [Testing and CI/CD](#testing-and-cicd), [Deployment](#deployment) |
 
 ## Screenshots
 
@@ -202,7 +204,3 @@ Configuration comes only from environment variables (see `.env.example`):
 ├── Dockerfile, docker-compose*.yml, Caddyfile
 └── .github/workflows/   CI and deploy
 ```
-
-## Ideas for next
-
-Add-to-calendar (`.ics`) for students, rescheduling a lesson without cancelling it, a "seen by student" mark on materials, and a lesson feedback link.
