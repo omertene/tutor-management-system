@@ -204,7 +204,3 @@ Configuration comes only from environment variables (see `.env.example`):
 ├── Dockerfile, docker-compose*.yml, Caddyfile
 └── .github/workflows/   CI and deploy
 ```
-
-## Ideas for next
-
-Add-to-calendar (`.ics`) for students, rescheduling a lesson without cancelling it, a "seen by student" mark on materials, and a lesson feedback link.
