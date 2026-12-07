@@ -30,6 +30,7 @@ services:
       context: ./frontend
       args:
         VITE_API_URL: /api
+        VITE_CONTACT_PHONE: ${VITE_CONTACT_PHONE:-}
     restart: unless-stopped
     depends_on:
       - backend
