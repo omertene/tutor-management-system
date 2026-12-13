@@ -158,3 +158,93 @@ export function hourToTime(hour: number): string {
     if (hour >= 24) return "23:45";
     return `${String(hour).padStart(2, "0")}:00`;
 }
+
+
+/* ---- Minute-range maths: what part of a requested range an override should really cover ---- */
+
+/* A half-open range in minutes since midnight: [start, end) */
+export type Segment = [number, number];
+
+/* Sorts and joins ranges that overlap or touch */
+export function mergeSegments(segments: Segment[]): Segment[] {
+    const sorted = [...segments].sort((a, b) => a[0] - b[0]);
+    const merged: Segment[] = [];
+    for (const [start, end] of sorted) {
+        const last = merged[merged.length - 1];
+        if (last && start <= last[1]) last[1] = Math.max(last[1], end);
+        else merged.push([start, end]);
+    }
+    return merged;
+}
+
+/* base minus remove */
+export function subtractSegments(base: Segment[], remove: Segment[]): Segment[] {
+    let result = base;
+    for (const [removeStart, removeEnd] of remove) {
+        const next: Segment[] = [];
+        for (const [start, end] of result) {
+            if (removeEnd <= start || removeStart >= end) {
+                next.push([start, end]);
+                continue;
+            }
+            if (removeStart > start) next.push([start, removeStart]);
+            if (removeEnd < end) next.push([removeEnd, end]);
+        }
+        result = next;
+    }
+    return result;
+}
+
+/* The parts that are in both lists */
+export function intersectSegments(a: Segment[], b: Segment[]): Segment[] {
+    const out: Segment[] = [];
+    for (const [aStart, aEnd] of a) {
+        for (const [bStart, bEnd] of b) {
+            const start = Math.max(aStart, bStart);
+            const end = Math.min(aEnd, bEnd);
+            if (start < end) out.push([start, end]);
+        }
+    }
+    return mergeSegments(out);
+}
+
+/* The weekly-rule time of one weekday ("SUNDAY"...) as merged ranges */
+export function ruleSegmentsForWeekday(weekday: string, scheduleRules: ScheduleRule[]): Segment[] {
+    return mergeSegments(
+        scheduleRules
+            .filter((rule) => rule.dayOfWeek === weekday)
+            .map((rule): Segment => [timeToMinutes(rule.startTime), timeToMinutes(rule.endTime)])
+    );
+}
+
+/* "HH:MM" of a segment edge, with 24:00 clamped like hourToTime does */
+export function segmentTime(minutes: number): string {
+    return minutes >= 24 * 60 ? "23:45" : minutesToTime(minutes);
+}
+
+/* The ranges an override of this type should really be created for. A block only
+   matters where the time is available (weekly rule) and an addition only where it
+   is not, and anything already covered by another override that day is left alone.
+   An empty result means there is nothing to do. */
+export function overrideSegmentsToCreate(
+    type: string,
+    dateStr: string,
+    startMinutes: number,
+    endMinutes: number,
+    scheduleRules: ScheduleRule[],
+    scheduleOverrides: AvailabilityWindow[],
+): Segment[] {
+    if (endMinutes <= startMinutes) return [];
+
+    const weekday = days[new Date(`${dateStr}T00:00:00`).getDay()];
+    const requested: Segment[] = [[startMinutes, endMinutes]];
+    const ruleSegments = ruleSegmentsForWeekday(weekday, scheduleRules);
+    const existing = mergeSegments(
+        scheduleOverrides
+            .filter((override) => override.date === dateStr)
+            .map((override): Segment => [timeToMinutes(override.startTime), timeToMinutes(override.endTime)])
+    );
+
+    const base = type === "BLOCK" ? intersectSegments(requested, ruleSegments) : subtractSegments(requested, ruleSegments);
+    return mergeSegments(subtractSegments(base, existing));
+}
