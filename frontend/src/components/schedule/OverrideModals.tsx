@@ -2,7 +2,9 @@ import { useState } from "react";
 import Modal from "../Modal";
 import TimeSelect from "../TimeSelect";
 import { inputClassFull, labelClass } from "../../constants/formStyles";
-import type { ScheduleOverride } from "../../types/schedule";
+import { overrideSegmentsToCreate, segmentTime } from "../../utils/availability";
+import { timeToMinutes } from "../../utils/time";
+import type { AvailabilityWindow, ScheduleOverride, ScheduleRule } from "../../types/schedule";
 
 /* Two modals for schedule overrides: a form to add/edit one, and a view
    to see an existing one's details. */
@@ -41,6 +43,10 @@ export function draftForExistingOverride(override: ScheduleOverride): OverrideDr
 
 type OverrideFormModalProps = {
     draft: OverrideDraft;
+    /* what the segment maths needs: a new block or addition only covers the part of the
+       range where it makes a difference, so the form can say so before saving */
+    scheduleRules: ScheduleRule[];
+    scheduleOverrides: AvailabilityWindow[];
     onClose: () => void;
     onSave: (
         body: { date: string; startTime: string; endTime: string; type: string; note: string },
@@ -48,7 +54,7 @@ type OverrideFormModalProps = {
     ) => Promise<string | null>;
 };
 
-export function OverrideFormModal({ draft, onClose, onSave }: OverrideFormModalProps) {
+export function OverrideFormModal({ draft, scheduleRules, scheduleOverrides, onClose, onSave }: OverrideFormModalProps) {
     const [date, setDate] = useState(draft.date);
     const [startTime, setStartTime] = useState(draft.startTime);
     const [endTime, setEndTime] = useState(draft.endTime);
@@ -66,6 +72,27 @@ export function OverrideFormModal({ draft, onClose, onSave }: OverrideFormModalP
             return;
         }
 
+        /* A new block/addition is split to the part that really changes something, one
+           override per part (editing an existing one keeps its single range) */
+        if (draft.overrideId === null) {
+            if (segments.length === 0) {
+                setError(type === "BLOCK" ? "אין מה לחסום - כל הזמן הזה כבר לא זמין" : "אין מה להוסיף - כל הזמן הזה כבר זמין");
+                return;
+            }
+            for (const [segmentStart, segmentEnd] of segments) {
+                const failure = await onSave(
+                    { date, startTime: segmentTime(segmentStart), endTime: segmentTime(segmentEnd), type, note },
+                    null,
+                );
+                if (failure) {
+                    setError(failure);
+                    return;
+                }
+            }
+            onClose();
+            return;
+        }
+
         const failure = await onSave({ date, startTime, endTime, type, note }, draft.overrideId);
 
         if (failure) {
@@ -75,6 +102,15 @@ export function OverrideFormModal({ draft, onClose, onSave }: OverrideFormModalP
 
         onClose();
     }
+
+    /* the parts of the chosen range an override would really be created for */
+    const segments = date && startTime && endTime
+        ? overrideSegmentsToCreate(type, date, timeToMinutes(startTime), timeToMinutes(endTime), scheduleRules, scheduleOverrides)
+        : [];
+    const requestedStart = timeToMinutes(startTime || "00:00");
+    const requestedEnd = timeToMinutes(endTime || "00:00");
+    const wholeRange = segments.length === 1 && segments[0][0] === requestedStart && segments[0][1] === requestedEnd;
+    const segmentText = segments.map(([from, to]) => `${segmentTime(from)}–${segmentTime(to)}`).join(", ");
 
     return (
         <Modal title={draft.overrideId !== null ? "עריכת חריגה" : "הוספת חריגה בלוח הזמנים"} onClose={onClose}>
@@ -113,6 +149,14 @@ export function OverrideFormModal({ draft, onClose, onSave }: OverrideFormModalP
                     <label className={labelClass}>הערה (אופציונלי)</label>
                     <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="סיבה..." className={inputClassFull} />
                 </div>
+
+                {draft.overrideId === null && endTime > startTime && !wholeRange && segments.length > 0 && (
+                    <p className="rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600">
+                        {type === "BLOCK"
+                            ? `החסימה תחול רק על ${segmentText}, כי בשאר הזמן אין זמינות.`
+                            : `הזמינות תתווסף רק ל-${segmentText}, כי בשאר הזמן כבר יש זמינות.`}
+                    </p>
+                )}
 
                 {error && <p className="text-sm text-red-600">{error}</p>}
 

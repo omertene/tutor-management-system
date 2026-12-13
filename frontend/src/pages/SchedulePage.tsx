@@ -14,16 +14,22 @@ import { useTeacherSchedule } from "../hooks/useTeacherSchedule";
 import { useDragSelect } from "../hooks/useDragSelect";
 import type { ScheduleOverride, TeacherLesson } from "../types/schedule";
 import { teacherLinks } from "../constants/navLinks";
-import { ROW_HEIGHT, dayLabels, minutesSinceMidnight, toDateString } from "../utils/time";
+import { ROW_HEIGHT, dayLabels, days, minutesSinceMidnight, timeToMinutes, toDateString } from "../utils/time";
 import {
     dayDateString,
     getRuleOnlyCoverageQuarters,
     hourToTime,
+    intersectSegments,
     isRangeCoveredByRule,
+    mergeSegments,
     overlaps,
     ruleCoverageBackground,
+    ruleSegmentsForWeekday,
+    segmentTime,
+    subtractSegments,
     toPositionedBlock,
 } from "../utils/availability";
+import type { Segment } from "../utils/availability";
 
 /* Lesson colors follow what the teacher has to do next: an upcoming lesson is dark navy, a lesson
    whose time passed but was not yet marked is amber (it still needs a decision), a completed one is
@@ -121,23 +127,54 @@ function SchedulePage() {
        availability" only where the backend would accept it (no rule overlaps),
        "Block this time" only where some rule does overlap */
     function openPopupForRange(dayIndex: number, startHour: number, endHour: number) {
-        const isUnavailable = !isRangeCoveredByRule(dayIndex, startHour, endHour, scheduleRules);
+        openPopupForMinutes(dayIndex, startHour * 60, endHour * 60, hourToTime(startHour), hourToTime(endHour));
+    }
+
+    /* Same, for an exact minute range (the free part left next to a lesson that does not
+       end on the hour). startTime/endTime are the labels shown and sent on. */
+    function openPopupForMinutes(dayIndex: number, startMinutes: number, endMinutes: number, startTime: string, endTime: string) {
+        const isUnavailable = !(scheduleRules.some(
+            (rule) => rule.dayOfWeek === days[dayIndex] && overlaps(rule, startMinutes, endMinutes)
+        ));
 
         /* Time that already passed can't get availability or a block, so skip the
            choose-action popup and go straight to booking (recording) a lesson */
         const rangeEnd = new Date(weekDates[dayIndex]);
-        rangeEnd.setHours(endHour, 0, 0, 0);
+        rangeEnd.setHours(0, endMinutes, 0, 0);
         if (rangeEnd <= now) {
-            setLessonDraft(draftForNewLesson(dayDateString(weekDates, dayIndex), hourToTime(startHour), hourToTime(endHour), isUnavailable));
+            setLessonDraft(draftForNewLesson(dayDateString(weekDates, dayIndex), startTime, endTime, isUnavailable));
             return;
         }
 
         setSelectedRange({
             date: dayDateString(weekDates, dayIndex),
-            startTime: hourToTime(startHour),
-            endTime: hourToTime(endHour),
+            startTime,
+            endTime,
             isUnavailable,
         });
+    }
+
+    /* The free pieces inside one hour cell that a lesson or override only partly covers: each
+       piece is a minute range, marked available when a weekly rule covers it. Whole free cells
+       and fully covered cells are drawn by the normal cell, so this returns nothing for them. */
+    function freePiecesInCell(dayIndex: number, hour: number, dateStr: string): { segment: Segment; available: boolean }[] {
+        const cell: Segment = [hour * 60, hour * 60 + 60];
+        const covering: Segment[] = mergeSegments(
+            [...scheduleOverrides, ...lessons]
+                .filter((item) => item.date === dateStr && overlaps(item, cell[0], cell[1]))
+                .map((item): Segment => [timeToMinutes(item.startTime), timeToMinutes(item.endTime)])
+        );
+        if (covering.length === 0) return [];
+
+        const free = subtractSegments([cell], covering);
+        const ruleSegments = ruleSegmentsForWeekday(days[dayIndex], scheduleRules);
+        const pieces: { segment: Segment; available: boolean }[] = [];
+        for (const segment of free) {
+            const availableParts = intersectSegments([segment], ruleSegments);
+            for (const part of availableParts) pieces.push({ segment: part, available: true });
+            for (const part of subtractSegments([segment], availableParts)) pieces.push({ segment: part, available: false });
+        }
+        return pieces;
     }
 
     const { handleCellMouseDown, handleCellMouseEnter, isCellInDragSelection } = useDragSelect({
@@ -348,8 +385,11 @@ function SchedulePage() {
                                                 }`}
                                                 style={blocked ? blockedHatchStyle : undefined}
                                             >
-                                                <span>{blocked ? "חסום" : "זמינות נוספת"}</span>
-                                                <span dir="ltr">{row.override.startTime.slice(0, 5)}&ndash;{row.override.endTime.slice(0, 5)}</span>
+                                                <span className="min-w-0 truncate">
+                                                    {blocked ? "חסום" : "זמינות נוספת"}
+                                                    {row.override.note && <span className="ms-2 text-xs font-medium opacity-80">{row.override.note}</span>}
+                                                </span>
+                                                <span dir="ltr" className="shrink-0">{row.override.startTime.slice(0, 5)}&ndash;{row.override.endTime.slice(0, 5)}</span>
                                             </button>
                                         );
                                     }
@@ -448,21 +488,51 @@ function SchedulePage() {
                                             );
                                         })}
 
+                                        {hours.flatMap((hour) => freePiecesInCell(dayIndex, hour, dateStr).map(({ segment, available }) => {
+                                            const top = ((segment[0] - hourStart * 60) / 60) * ROW_HEIGHT;
+                                            const height = ((segment[1] - segment[0]) / 60) * ROW_HEIGHT;
+                                            const past = new Date(weekDates[dayIndex]).setHours(0, segment[1], 0, 0) <= now.getTime();
+                                            const rangeText = `${segmentTime(segment[0])}–${segmentTime(segment[1])}`;
+                                            return (
+                                                <button
+                                                    key={`free-${hour}-${segment[0]}`}
+                                                    onClick={() => openPopupForMinutes(dayIndex, segment[0], segment[1], segmentTime(segment[0]), segmentTime(segment[1]))}
+                                                    className={`absolute left-0 right-0 m-0 flex items-center justify-center overflow-hidden rounded-lg border text-[10px] font-semibold leading-none transition-colors ${
+                                                        available && !past
+                                                            ? "border-emerald-300 bg-emerald-50 text-emerald-700 hover:border-emerald-500 hover:bg-emerald-100"
+                                                            : "border-slate-200 text-slate-400 hover:border-slate-400"
+                                                    }`}
+                                                    style={{
+                                                        top: `${top + 2}px`,
+                                                        height: `${Math.max(height - 4, 6)}px`,
+                                                        ...(available || past ? {} : hatchStyle),
+                                                    }}
+                                                    title={`${available ? "פנוי" : "לא זמין"} ${rangeText}`}
+                                                >
+                                                    {height >= 18 && <span dir="ltr">{rangeText}</span>}
+                                                </button>
+                                            );
+                                        }))}
+
                                         {dayOverrides.map(({ item: override, top, height }) => {
                                             const blocked = override.type === "BLOCK";
+                                            const label = blocked ? "חסום" : "זמינות נוספת";
                                             return (
                                                 <button
                                                     key={`override-${override.id}`}
                                                     onClick={() => setViewingOverride(override)}
-                                                    className={`absolute left-0 right-0 m-0 block overflow-hidden rounded-lg border px-1.5 py-1 text-start text-[11px] font-semibold leading-tight transition-colors ${
+                                                    className={`absolute left-0 right-0 m-0 flex flex-col items-center justify-center gap-0.5 overflow-hidden rounded-lg border px-1.5 text-center text-[11px] font-semibold leading-tight transition-colors ${
                                                         blocked
                                                             ? "border-rose-300 text-rose-700 hover:border-rose-400"
                                                             : "border-emerald-400 bg-emerald-100 text-emerald-900 hover:bg-emerald-200"
                                                     }`}
                                                     style={{ top: `${top + 3}px`, height: `${height - 6}px`, ...(blocked ? blockedHatchStyle : {}) }}
-                                                    title={override.note || (blocked ? "חסום" : "זמינות נוספת")}
+                                                    title={override.note ? `${label}: ${override.note}` : label}
                                                 >
-                                                    {blocked ? "חסום" : "זמינות נוספת"}
+                                                    <span className="block max-w-full truncate">{label}</span>
+                                                    {override.note && height >= 34 && (
+                                                        <span className="block max-w-full truncate text-[10px] font-medium opacity-80">{override.note}</span>
+                                                    )}
                                                 </button>
                                             );
                                         })}
@@ -517,6 +587,8 @@ function SchedulePage() {
             {overrideDraft && (
                 <OverrideFormModal
                     draft={overrideDraft}
+                    scheduleRules={scheduleRules}
+                    scheduleOverrides={scheduleOverrides}
                     onClose={() => setOverrideDraft(null)}
                     onSave={saveOverride}
                 />
