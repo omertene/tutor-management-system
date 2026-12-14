@@ -50,6 +50,20 @@ export function useDashboard() {
         refresh();
     }, [refresh]);
 
+    /* The lists depend on the clock (a lesson ends, a new day starts), so a dashboard left open
+       reloads every minute and whenever the tab becomes visible again */
+    useEffect(() => {
+        const timer = setInterval(refresh, 60_000);
+        const onVisible = () => {
+            if (document.visibilityState === "visible") refresh();
+        };
+        document.addEventListener("visibilitychange", onVisible);
+        return () => {
+            clearInterval(timer);
+            document.removeEventListener("visibilitychange", onVisible);
+        };
+    }, [refresh]);
+
     /* Marks a lesson as completed, then refreshes the dashboard */
     async function completeLesson(lessonId: number) {
         setErrorMessage("");
@@ -121,21 +135,25 @@ async function loadLessonsData(): Promise<LessonsSummary | null> {
     const tomorrowDate = toDateString(new Date(Date.now() + 24 * 60 * 60 * 1000));
     const scheduled = data.filter((lesson) => lesson.status === "SCHEDULED");
 
-    /* Only shows today and tomorrow - a full week just duplicates the Schedule page */
+    /* "date + HH:MM" keys, so a lesson that ended earlier today is told apart from one still ahead */
+    const now = new Date();
+    const nowKey = `${todayDate}${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+    const hasEnded = (lesson: DashboardLesson) => lesson.date + lesson.endTime.slice(0, 5) <= nowKey;
+
+    /* Only shows today and tomorrow - a full week just duplicates the Schedule page.
+       A lesson whose time already ended moves to "waiting for approval" instead. */
     const upcoming = scheduled
-        .filter((lesson) => lesson.date === todayDate || lesson.date === tomorrowDate)
+        .filter((lesson) => (lesson.date === todayDate || lesson.date === tomorrowDate) && !hasEnded(lesson))
         .sort((a, b) => (a.date + a.startTime).localeCompare(b.date + b.startTime));
 
     /* The first scheduled lesson that has not started yet, on any day */
-    const now = new Date();
-    const nowKey = `${todayDate}${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
     const nextLesson =
         scheduled
             .filter((lesson) => lesson.date + lesson.startTime >= nowKey)
             .sort((a, b) => (a.date + a.startTime).localeCompare(b.date + b.startTime))[0] ?? null;
 
     const needsCompletion = scheduled
-        .filter((lesson) => lesson.date < todayDate)
+        .filter(hasEnded)
         .sort((a, b) => (a.date + a.startTime).localeCompare(b.date + b.startTime));
 
     const startOfWeek = new Date();
