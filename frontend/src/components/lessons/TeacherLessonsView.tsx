@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import ListPager from "../ListPager";
+import RowMenu from "../RowMenu";
 import { SubjectIcon } from "../SubjectChip";
 import { usePagination } from "../../hooks/usePagination";
 import { hasLessonStarted, lessonMonthKey } from "../../types/lesson";
@@ -55,7 +56,6 @@ export default function TeacherLessonsView({ lessons, canCancel, onComplete, onC
     const [monthFilter, setMonthFilter] = useState("ALL");
     /* the scheduled lesson whose cancel is waiting for a second click, and the open "..." menu */
     const [confirmId, setConfirmId] = useState<number | null>(null);
-    const [menuId, setMenuId] = useState<number | null>(null);
     /* the lesson whose price is being edited in its row, and the typed value */
     const [priceEditId, setPriceEditId] = useState<number | null>(null);
     const [priceDraft, setPriceDraft] = useState("");
@@ -63,7 +63,6 @@ export default function TeacherLessonsView({ lessons, canCancel, onComplete, onC
     const [priceConfirming, setPriceConfirming] = useState(false);
 
     function startPriceEdit(lesson: Lesson) {
-        setMenuId(null);
         setConfirmId(null);
         setPriceDraft(String(Number(lesson.priceAtBooking)));
         setPriceConfirming(false);
@@ -81,15 +80,6 @@ export default function TeacherLessonsView({ lessons, canCancel, onComplete, onC
         if (await onUpdatePrice(lesson.id, value)) setPriceEditId(null);
         setPriceConfirming(false);
     }
-
-    useEffect(() => {
-        if (menuId === null) return;
-        function close() {
-            setMenuId(null);
-        }
-        document.addEventListener("click", close);
-        return () => document.removeEventListener("click", close);
-    }, [menuId]);
 
     const counts: Record<Kind, number> = { pending: 0, upcoming: 0, done: 0, canceled: 0 };
     for (const lesson of lessons) counts[lessonKind(lesson)]++;
@@ -233,42 +223,18 @@ export default function TeacherLessonsView({ lessons, canCancel, onComplete, onC
                                         <span className="rounded-md bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-500">בוטל</span>
                                     )}
                                     {kind !== "canceled" && (
-                                        <div className="relative" onClick={(e) => e.stopPropagation()}>
-                                            <button
-                                                onClick={() => setMenuId(menuId === lesson.id ? null : lesson.id)}
-                                                aria-label="פעולות נוספות"
-                                                className="flex h-8 w-8 items-center justify-center rounded-lg text-lg leading-none text-slate-500 hover:bg-slate-100"
-                                            >
-                                                &#8942;
-                                            </button>
-                                            {menuId === lesson.id && (
-                                                <div className="absolute end-0 top-9 z-10 w-44 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-lg">
-                                                    <button
-                                                        onClick={() => startPriceEdit(lesson)}
-                                                        className="block w-full px-4 py-2 text-start text-sm text-slate-700 hover:bg-slate-50"
-                                                    >
-                                                        עריכת מחיר
-                                                    </button>
-                                                    {lesson.studentId !== undefined && (
-                                                        <button
-                                                            onClick={() => navigate(`/teacher/materials?addStudent=${lesson.studentId}&addLesson=${lesson.id}`)}
-                                                            className="block w-full px-4 py-2 text-start text-sm text-slate-700 hover:bg-slate-50"
-                                                        >
-                                                            הוספת חומר
-                                                        </button>
-                                                    )}
-                                                    {/* a completed lesson already counts as income, so cancelling it hides here */}
-                                                    {kind === "done" && canCancel(lesson) && (
-                                                        <button
-                                                            onClick={() => { setMenuId(null); setPriceEditId(null); setConfirmId(lesson.id); }}
-                                                            className="block w-full px-4 py-2 text-start text-sm text-rose-600 hover:bg-rose-50"
-                                                        >
-                                                            ביטול שיעור שהושלם
-                                                        </button>
-                                                    )}
-                                                </div>
-                                            )}
-                                        </div>
+                                        <RowMenu
+                                            items={[
+                                                { label: "עריכת מחיר", onClick: () => startPriceEdit(lesson) },
+                                                ...(lesson.studentId !== undefined
+                                                    ? [{ label: "הוספת חומר", onClick: () => navigate(`/teacher/materials?addStudent=${lesson.studentId}&addLesson=${lesson.id}`) }]
+                                                    : []),
+                                                /* a completed lesson already counts as income, so cancelling it hides here */
+                                                ...(kind === "done" && canCancel(lesson)
+                                                    ? [{ label: "ביטול שיעור שהושלם", danger: true, onClick: () => { setPriceEditId(null); setConfirmId(lesson.id); } }]
+                                                    : []),
+                                            ]}
+                                        />
                                     )}
                                 </div>
 
