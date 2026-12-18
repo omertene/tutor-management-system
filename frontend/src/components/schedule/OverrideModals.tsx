@@ -186,7 +186,7 @@ export function ViewOverrideModal({ override, onClose, onBookLesson, onEdit, onD
         <Modal title={override.type === "BLOCK" ? "זמן חסום" : "זמינות נוספת"} onClose={onClose}>
             <div className="flex flex-col gap-3">
                 <p className="text-sm text-slate-700">
-                    {override.date} &middot; {override.startTime.slice(0, 5)}&ndash;{override.endTime.slice(0, 5)}
+                    {override.date} &middot; <span dir="ltr" className="inline-block">{override.startTime.slice(0, 5)}&ndash;{override.endTime.slice(0, 5)}</span>
                 </p>
                 {override.note && <p className="text-sm text-slate-500">{override.note}</p>}
 

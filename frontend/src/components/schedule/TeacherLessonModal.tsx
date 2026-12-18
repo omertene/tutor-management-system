@@ -85,7 +85,7 @@ export default function TeacherLessonModal({
                 </p>
                 <p className="text-sm text-slate-700">{lesson.subjectName}</p>
                 <p className="text-sm text-slate-500">
-                    {lesson.date} &middot; {lesson.startTime.slice(0, 5)}&ndash;{lesson.endTime.slice(0, 5)}
+                    {lesson.date} &middot; <span dir="ltr" className="inline-block">{lesson.startTime.slice(0, 5)}&ndash;{lesson.endTime.slice(0, 5)}</span>
                 </p>
                 <p className="text-sm text-slate-500">סטטוס: {lessonStatusLabels[lesson.status] ?? lesson.status}</p>
 

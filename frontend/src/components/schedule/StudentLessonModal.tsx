@@ -30,7 +30,7 @@ export default function StudentLessonModal({ lesson, now, onClose, onCancel }: S
             <div className="flex flex-col gap-2">
                 <p className="text-sm font-medium text-slate-900">{lesson.subjectName}</p>
                 <p className="text-sm text-slate-500">
-                    {lesson.date} &middot; {lesson.startTime.slice(0, 5)}&ndash;{lesson.endTime.slice(0, 5)}
+                    {lesson.date} &middot; <span dir="ltr" className="inline-block">{lesson.startTime.slice(0, 5)}&ndash;{lesson.endTime.slice(0, 5)}</span>
                 </p>
 
                 {lesson.status === "SCHEDULED" && (
