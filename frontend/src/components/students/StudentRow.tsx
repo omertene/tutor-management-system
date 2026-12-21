@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { apiFetch, readErrorMessage } from "../../utils/api";
 import { validatePhoneField, validateHourlyRateField } from "../../utils/fieldValidation";
 import { whatsappDigits } from "../../utils/contact";
+import RowMenu from "../RowMenu";
 import type { Student } from "../../types";
 
 const editInputClass = "rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#3249b0]";
@@ -175,46 +176,6 @@ export default function StudentRow({
                     ]}
                 />
             </div>
-        </div>
-    );
-}
-
-/* The "⋮" overflow menu for the rarely used row actions */
-function RowMenu({ items }: { items: { label: string; onClick: () => void }[] }) {
-    const [open, setOpen] = useState(false);
-    const ref = useRef<HTMLDivElement>(null);
-
-    useEffect(() => {
-        if (!open) return;
-        function onDown(e: MouseEvent) {
-            if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
-        }
-        document.addEventListener("mousedown", onDown);
-        return () => document.removeEventListener("mousedown", onDown);
-    }, [open]);
-
-    return (
-        <div ref={ref} className="relative">
-            <button
-                onClick={() => setOpen((v) => !v)}
-                aria-label="פעולות נוספות"
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-lg leading-none text-slate-500 hover:bg-slate-100"
-            >
-                &#8942;
-            </button>
-            {open && (
-                <div className="absolute end-0 top-9 z-20 min-w-36 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-lg">
-                    {items.map((item) => (
-                        <button
-                            key={item.label}
-                            onClick={() => { setOpen(false); item.onClick(); }}
-                            className="block w-full px-4 py-2 text-start text-sm text-slate-700 hover:bg-slate-50"
-                        >
-                            {item.label}
-                        </button>
-                    ))}
-                </div>
-            )}
         </div>
     );
 }

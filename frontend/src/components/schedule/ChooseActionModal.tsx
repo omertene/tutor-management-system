@@ -24,7 +24,7 @@ export default function ChooseActionModal({
         <Modal title={isUnavailable ? "זמן לא זמין" : "זמן זמין"} onClose={onClose}>
             <div className="flex flex-col gap-3">
                 <p className="text-sm text-slate-500">
-                    {date} &middot; {startTime}&ndash;{endTime}
+                    {date} &middot; <span dir="ltr" className="inline-block">{startTime}&ndash;{endTime}</span>
                 </p>
                 <button
                     onClick={onBookLesson}

@@ -1,6 +1,7 @@
 import StudentPicker from "../StudentPicker";
 import { formatMoney } from "../../utils/money";
-import { useEffect, useRef, useState } from "react";
+import RowMenu from "../RowMenu";
+import { useState } from "react";
 import { inputClass, labelClass, primaryButtonClass, smallSecondaryButtonClass } from "../../constants/formStyles";
 import { formatDateTimeString, formatShortDateString, todayDateString } from "../../utils/time";
 import { methodLabels } from "../../types/payment";
@@ -28,19 +29,7 @@ export default function PaymentRow({ payment, students, onSave, onCancel }: Paym
     const [notes, setNotes] = useState(payment.notes ?? "");
     const [paymentDate, setPaymentDate] = useState(payment.paymentDate ?? todayDateString());
     const [errorMessage, setErrorMessage] = useState("");
-    const [menuOpen, setMenuOpen] = useState(false);
     const [confirmingCancel, setConfirmingCancel] = useState(false);
-    const menuRef = useRef<HTMLDivElement>(null);
-
-    /* closes the "..." menu on a click anywhere outside it */
-    useEffect(() => {
-        if (!menuOpen) return;
-        function onDown(e: MouseEvent) {
-            if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false);
-        }
-        document.addEventListener("mousedown", onDown);
-        return () => document.removeEventListener("mousedown", onDown);
-    }, [menuOpen]);
 
     /* Resets the draft fields back to the payment's current values and opens the edit panel */
     function startEdit() {
@@ -99,25 +88,7 @@ export default function PaymentRow({ payment, students, onSave, onCancel }: Paym
             </span>
             <div className="flex items-center justify-end gap-1">
                 <button onClick={startEdit} className={smallSecondaryButtonClass}>עריכה</button>
-                <div ref={menuRef} className="relative">
-                    <button
-                        onClick={() => setMenuOpen((v) => !v)}
-                        aria-label="פעולות נוספות"
-                        className="flex h-8 w-8 items-center justify-center rounded-lg text-lg leading-none text-slate-500 hover:bg-slate-100"
-                    >
-                        &#8942;
-                    </button>
-                    {menuOpen && (
-                        <div className="absolute end-0 top-9 z-10 w-40 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-lg">
-                            <button
-                                onClick={() => { setMenuOpen(false); setIsEditing(false); setConfirmingCancel(true); }}
-                                className="block w-full px-4 py-2 text-start text-sm text-rose-600 hover:bg-rose-50"
-                            >
-                                ביטול תשלום
-                            </button>
-                        </div>
-                    )}
-                </div>
+                <RowMenu items={[{ label: "ביטול תשלום", danger: true, onClick: () => { setIsEditing(false); setConfirmingCancel(true); } }]} />
             </div>
 
             {confirmingCancel && (

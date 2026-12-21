@@ -4,6 +4,7 @@ import { materialTypeLabels, typeStyles } from "../../types/material";
 import { formatDateAndTime, formatDateTimeString } from "../../utils/time";
 import { MaterialTypeIcon } from "./MaterialTypeIcon";
 import SubjectChip from "../SubjectChip";
+import RowMenu from "../RowMenu";
 import type { Material } from "../../types/material";
 
 /* One material card in the teacher's list: type, title, student and subject chips, a line about
@@ -25,7 +26,6 @@ const actionClass =
     "rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50";
 
 export default function MaterialRow({ material, openNote = false, onDownload, onDelete }: MaterialRowProps) {
-    const [menuOpen, setMenuOpen] = useState(false);
     const [confirming, setConfirming] = useState(false);
     const [noteOpen, setNoteOpen] = useState(openNote);
 
@@ -79,25 +79,7 @@ export default function MaterialRow({ material, openNote = false, onDownload, on
                         <button onClick={() => setNoteOpen((v) => !v)} className={actionClass}>{noteOpen ? "סגירת הערה" : "קריאת הערה"}</button>
                     )}
 
-                    <div className="relative">
-                        <button
-                            onClick={() => setMenuOpen((v) => !v)}
-                            aria-label="פעולות נוספות"
-                            className="flex h-8 w-8 items-center justify-center rounded-lg text-lg leading-none text-slate-500 hover:bg-slate-100"
-                        >
-                            &#8942;
-                        </button>
-                        {menuOpen && (
-                            <div className="absolute end-0 top-9 z-10 w-36 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-lg">
-                                <button
-                                    onClick={() => { setMenuOpen(false); setConfirming(true); }}
-                                    className="block w-full px-4 py-2 text-start text-sm text-rose-600 hover:bg-rose-50"
-                                >
-                                    מחיקה
-                                </button>
-                            </div>
-                        )}
-                    </div>
+                    <RowMenu items={[{ label: "מחיקה", danger: true, onClick: () => setConfirming(true) }]} />
                 </div>
             </div>
 
