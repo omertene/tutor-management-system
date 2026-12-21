@@ -24,6 +24,10 @@ services:
       MAIL_USERNAME: ${MAIL_USERNAME}
       MAIL_PASSWORD: ${MAIL_PASSWORD}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS}
+      # lessons are stored in Israel local time, so the server clock must be Israel time too
+      # (containers default to UTC, which made "can't complete before it started" fire for hours)
+      TZ: Asia/Jerusalem
+      JAVA_TOOL_OPTIONS: -Duser.timezone=Asia/Jerusalem
 
   frontend:
     build:
